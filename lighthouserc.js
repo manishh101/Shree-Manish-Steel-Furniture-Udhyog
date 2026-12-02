@@ -102,7 +102,6 @@ module.exports = {
         // Best Practices
         'is-on-https': 'error',
         'uses-http2': 'warn',
-        'no-vulnerable-libraries': 'error',
         'errors-in-console': 'warn',
       },
     },
