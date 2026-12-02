@@ -7,6 +7,11 @@
 module.exports = {
   ci: {
     collect: {
+      ...(process.env.CI ? {
+        startServerCommand: 'npm start',
+        startServerReadyPattern: 'Ready',
+        startServerReadyTimeout: 60000,
+      } : {}),
       // URLs to test
       url: [
         'http://localhost:3000',
