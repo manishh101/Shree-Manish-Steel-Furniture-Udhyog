@@ -41,7 +41,12 @@ jobs:
         run: npm ci
 
       - name: Configure isolated CI session secret
-        run: node -e 'require("node:fs").appendFileSync(process.env.GITHUB_ENV, "JWT_SECRET=" + require("node:crypto").randomBytes(32).toString("hex") + "\n")'
+        run: |
+          node <<'NODE'
+          const secret = require('node:crypto').randomBytes(32).toString('hex');
+          console.log('::add-mask::' + secret);
+          require('node:fs').appendFileSync(process.env.GITHUB_ENV, 'JWT_SECRET=' + secret + '\n');
+          NODE
         
       - name: Build application
         run: npm run build

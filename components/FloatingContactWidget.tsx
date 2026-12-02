@@ -190,6 +190,8 @@ const FloatingContactWidget: React.FC = () => {
             {contactOptions.map((option, index) => (
               <motion.button
                 key={option.name}
+                type="button"
+                aria-label={option.label}
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 20 }}
@@ -210,6 +212,9 @@ const FloatingContactWidget: React.FC = () => {
       </AnimatePresence>
 
       <motion.button
+        type="button"
+        aria-label={isOpen ? 'Close contact options' : 'Open contact options'}
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className="w-14 h-14 md:w-16 md:h-16 rounded-full shadow-xl flex items-center justify-center text-white transition-all duration-300 transform hover:scale-105 relative overflow-hidden bg-gradient-to-br from-blue-600 to-blue-800 hover:from-blue-500 hover:to-blue-700"
         whileHover={{ scale: 1.05 }}

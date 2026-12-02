@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import ContactForm from './ContactForm';
 
@@ -11,7 +11,7 @@ const BIRATNAGAR_COORDS = {
 };
 
 const ContactPageContent = () => {
-  const { settings, loading } = useSiteSettings();
+  const { settings } = useSiteSettings();
   
   // Generate Google Maps directions URL
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${BIRATNAGAR_COORDS.latitude},${BIRATNAGAR_COORDS.longitude}`;
@@ -61,18 +61,6 @@ const ContactPageContent = () => {
     twitter: settings.social?.twitter || '',
     youtube: settings.social?.youtube || ''
   };
-
-  if (loading) {
-    return (
-      <div className="py-16 bg-background">
-        <div className="container mx-auto px-8 md:px-16 lg:px-24">
-          <div className="flex justify-center items-center h-64">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <>
