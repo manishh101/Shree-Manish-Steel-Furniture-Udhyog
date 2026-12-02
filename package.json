@@ -14,7 +14,7 @@
     "seo:audit:live": "node scripts/run-seo-audit.js --live",
     "seo:check-links": "node scripts/check-broken-links.js",
     "seo:validate-sitemap": "node scripts/validate-sitemap.js",
-    "test:admin": "node tests/admin-api.test.mjs && node tests/product-form.test.mjs && node --test tests/auth-service.test.mjs",
+    "test:admin": "node tests/admin-api.test.mjs && node tests/product-form.test.mjs && node --test tests/auth-service.test.mjs tests/inquiry-rate-limit.test.mjs",
     "test:admin:ui": "node tests/admin-ui.smoke.cjs",
     "test:products:ui": "node tests/product-workflow.smoke.cjs",
     "setup:telegram": "node scripts/setup-telegram.mjs",

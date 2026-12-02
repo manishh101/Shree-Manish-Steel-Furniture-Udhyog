@@ -12,9 +12,9 @@ const rateLimitMap = new Map<string, { count: number; resetTime: number }>();
 const RATE_LIMIT_WINDOW = 15 * 60 * 1000; // 15 minutes
 const RATE_LIMIT_MAX = 100; // requests per window
 const RATE_LIMIT_ENDPOINTS = {
-  '/api/inquiries': { window: 15 * 60 * 1000, max: 5 }, // 5 per 15 min
-  '/api/auth/login': { window: 15 * 60 * 1000, max: 10 }, // 10 per 15 min
-  '/api/auth/register': { window: 60 * 60 * 1000, max: 5 }, // 5 per hour
+  '/api/inquiries': { window: 15 * 60 * 1000, max: 5, methods: ['POST'] }, // 5 submissions per 15 min
+  '/api/auth/login': { window: 15 * 60 * 1000, max: 10, methods: ['POST'] }, // 10 per 15 min
+  '/api/auth/register': { window: 60 * 60 * 1000, max: 5, methods: ['POST'] }, // 5 per hour
 };
 
 // In-memory redirect cache to reduce DB lookups
@@ -108,8 +108,9 @@ export async function middleware(request: NextRequest) {
   }
 
   // ── Rate Limiting ───────────────────────────────────────────────────────────
-  for (const [endpoint] of Object.entries(RATE_LIMIT_ENDPOINTS)) {
-    if (pathname.startsWith(endpoint)) {
+  for (const [endpoint, limits] of Object.entries(RATE_LIMIT_ENDPOINTS)) {
+    // Public submission limits must not count inbox reads, filters, or status updates.
+    if ((pathname === endpoint || pathname.startsWith(`${endpoint}/`)) && limits.methods.includes(request.method)) {
       const ip = getClientIp(request);
       if (!checkRateLimit(ip, endpoint)) {
         return NextResponse.json(

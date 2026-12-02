@@ -1,0 +1,7 @@
+{
+  "http://localhost:3000/": "https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/reports/1781965981740-59356.report.html",
+  "http://localhost:3000/products": "https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/reports/1781965983513-6358.report.html",
+  "http://localhost:3000/about": "https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/reports/1781965985334-49599.report.html",
+  "http://localhost:3000/contact": "https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/reports/1781965987053-10892.report.html",
+  "http://localhost:3000/blogs": "https://storage.googleapis.com/lighthouse-infrastructure.appspot.com/reports/1781965988854-69488.report.html"
+}
