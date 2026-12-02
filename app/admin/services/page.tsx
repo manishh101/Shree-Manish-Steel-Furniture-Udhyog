@@ -1,5 +1,8 @@
 'use client';
 
+import AdminPageLoading from '@/components/admin/AdminPageLoading';
+import AdminPageHeading from '@/components/admin/AdminPageHeading';
+
 import React, { useState, useEffect } from 'react';
 import { FaPlus, FaTimes, FaSave, FaTrash, FaEdit, FaSpinner, FaCheckCircle, FaExclamationTriangle } from 'react-icons/fa';
 import { servicesAPI, Service } from '@/services/api';
@@ -73,6 +76,7 @@ const AdminServices = () => {
       if (editingService) {
         // Update existing service
         const response = await servicesAPI.update(editingService._id, formData);
+        if (!response.success) throw new Error('The service could not be saved. Try again.');
         if (response.success) {
           setServices(services.map(s => s._id === editingService._id ? response.service : s));
           showMessage('Service updated successfully', true);
@@ -83,6 +87,7 @@ const AdminServices = () => {
           ...formData,
           order: services.length + 1
         });
+        if (!response.success) throw new Error('The service could not be saved. Try again.');
         if (response.success) {
           setServices([...services, response.service]);
           showMessage('Service added successfully', true);
@@ -153,26 +158,18 @@ const AdminServices = () => {
   };
 
   if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <div className="flex flex-col items-center">
-          <FaSpinner className="animate-spin h-12 w-12 text-primary" />
-          <p className="mt-4 text-gray-600">Loading services...</p>
-        </div>
-      </div>
-    );
+    return <AdminPageLoading />;
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="bg-white rounded-lg shadow-md p-6">
+    <div className="admin-page">
+      <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-3">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-primary">Services Management</h1>
-            <p className="text-sm text-gray-500 mt-1">Manage the services displayed on your homepage</p>
+            <AdminPageHeading />
           </div>
           <button
-            onClick={() => setIsEditing(true)}
+            onClick={() => { resetForm(); setIsEditing(true); }}
             className="bg-primary text-white px-4 py-2 rounded-md hover:bg-primary/90 transition-colors flex items-center gap-2"
           >
             <FaPlus className="h-4 w-4" />
@@ -182,7 +179,7 @@ const AdminServices = () => {
 
         {/* Status Message */}
         {status.show && (
-          <div className={`mb-4 p-4 rounded-md flex items-center gap-3 ${
+          <div role={status.success ? 'status' : 'alert'} className={`mb-4 p-4 rounded-md flex items-center gap-3 ${
             status.success 
               ? 'bg-green-50 text-green-700 border border-green-200' 
               : 'bg-red-50 text-red-700 border border-red-200'
@@ -203,7 +200,7 @@ const AdminServices = () => {
               <h3 className="text-lg font-semibold">
                 {editingService ? 'Edit Service' : 'Add New Service'}
               </h3>
-              <button
+              <button aria-label="Close"
                 onClick={resetForm}
                 className="text-gray-500 hover:text-gray-700"
               >
@@ -214,10 +211,10 @@ const AdminServices = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="services-field-1" className="block text-sm font-medium text-gray-700 mb-2">
                     Service Title <span className="text-red-500">*</span>
                   </label>
-                  <input
+                  <input id="services-field-1"
                     type="text"
                     name="title"
                     value={formData.title}
@@ -248,7 +245,7 @@ const AdminServices = () => {
                       </button>
                     ))}
                   </div>
-                  <input
+                  <input aria-label="Or enter custom emoji"
                     type="text"
                     name="icon"
                     value={formData.icon}
@@ -260,10 +257,10 @@ const AdminServices = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="services-field-2" className="block text-sm font-medium text-gray-700 mb-2">
                   Description <span className="text-red-500">*</span>
                 </label>
-                <textarea
+                <textarea id="services-field-2"
                   name="description"
                   value={formData.description}
                   onChange={handleInputChange}
@@ -381,7 +378,7 @@ const AdminServices = () => {
           <div className="text-center py-12 bg-gray-50 rounded-lg">
             <p className="text-gray-500 mb-4">No services found. Add your first service to get started.</p>
             <button
-              onClick={() => setIsEditing(true)}
+              onClick={() => { resetForm(); setIsEditing(true); }}
               className="bg-primary text-white px-4 py-2 rounded-md hover:bg-primary/90 transition-colors"
             >
               Add First Service
@@ -391,7 +388,7 @@ const AdminServices = () => {
 
         {/* Info Box */}
         <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-blue-800 mb-2">ℹ️ About Services</h3>
+          <h3 className="text-sm font-semibold text-blue-800 mb-2"> About Services</h3>
           <ul className="text-sm text-blue-700 space-y-1 list-disc list-inside">
             <li>Services are displayed on the homepage to showcase what you offer</li>
             <li>Active services are visible to visitors, inactive ones are hidden</li>

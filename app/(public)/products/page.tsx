@@ -20,10 +20,10 @@ import CategoryDescription from '../../../components/CategoryDescription';
 // Loading fallback component
 function ProductsPageSkeleton() {
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="site-products-page min-h-screen bg-gray-50">
       <header className="bg-white border-b border-gray-200">
         <div className="container mx-auto py-6">
-          <h1 className="text-3xl font-bold text-gray-900 text-center">SHOP</h1>
+          <h1 className="site-shop-title text-gray-900 text-center">SHOP</h1>
         </div>
       </header>
       <div className="container mx-auto py-8">
@@ -345,7 +345,7 @@ function ProductsPageContent() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="site-products-page min-h-screen bg-gray-50">
       {/* Structured Data - Breadcrumb Schema */}
       <Script
         id="breadcrumb-schema"
@@ -358,25 +358,25 @@ function ProductsPageContent() {
       {/* Clean Header Section */}
       <header className="bg-white border-b border-gray-200">
         <div className="content-container py-6">
-          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 text-center uppercase tracking-wider mb-2">
+          <h1 className="site-shop-title text-gray-900 text-center mb-3">
             {selectedCategory === 'all' 
-              ? 'STEEL FURNITURE | स्टील फर्निचर BIRATNAGAR' 
+              ? 'Our Collection'
               : (() => {
                   const category = getCategoryById(selectedCategory);
                   return category?.name 
-                    ? `${category.name.toUpperCase()} - QUALITY FURNITURE BIRATNAGAR`
-                    : 'PRODUCT CATALOGUE';
+                    ? category.name
+                    : 'Our Collection';
                 })()
             }
           </h1>
           <p className="text-center text-gray-600 text-xs md:text-sm max-w-2xl mx-auto">
             {selectedCategory === 'all' 
-              ? 'Browse our complete collection of steel furniture including almirahs (daraj), office furniture, and powder coating services. Free delivery in Biratnagar, Dharan, Itahari.'
+              ? 'Explore steel furniture for your home, workspace and everyday storage.'
               : (() => {
                   const category = getCategoryById(selectedCategory);
                   return category?.name 
-                    ? `Quality ${category.name.toLowerCase()} at affordable prices. Premium steel furniture with free delivery across Biratnagar, Dharan & Itahari.`
-                    : 'Discover our range of high-quality products tailored just for you.';
+                    ? `Explore our ${category.name.toLowerCase()} collection and find the right fit for your space.`
+                    : 'Explore steel furniture for your home, workspace and everyday storage.';
                 })()
             }
           </p>
@@ -513,7 +513,7 @@ function ProductsPageContent() {
               </div>
 
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-xl font-semibold text-gray-900">Categories</h2>
+                <h2 className="site-filter-title text-gray-900">Categories</h2>
                 <button
                   className="lg:hidden text-gray-400 hover:text-gray-600 transition-colors"
                   onClick={() => setMobileFiltersVisible(false)}

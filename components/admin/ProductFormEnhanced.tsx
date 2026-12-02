@@ -1,6 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import { resolveProductImages, validateProductImage } from '@/lib/admin/product-images';
+
+import AdminTabs from '@/components/admin/AdminTabs';
+
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { productAPI, categoryAPI, subcategoryAPI, uploadAPI, Product, Category, Subcategory } from '@/services/api';
 import {
   FaBoxOpen,
@@ -99,6 +103,7 @@ interface ProductFormEnhancedProps {
   product: Product | null;
   onSave: () => void;
   onCancel: () => void;
+  onStateChange?: (state: { dirty: boolean; saving: boolean }) => void;
 }
 
 const inputClass = 'w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500';
@@ -185,8 +190,8 @@ interface FormSectionProps {
 
 const FormSection: React.FC<FormSectionProps> = ({ title, icon, children, className = '' }) => (
   <section className={`overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm ${className}`}>
-    <div className="flex items-center gap-3 border-b border-slate-100 bg-slate-50 px-5 py-4">
-      <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary-light text-primary">
+    <div className="flex items-center gap-3 border-b border-slate-100 bg-white px-5 py-4">
+      <span className="flex h-6 w-6 items-center justify-center text-slate-400">
         {icon}
       </span>
       <h3 className="text-base font-bold text-slate-900">{title}</h3>
@@ -236,7 +241,7 @@ const tabs = [
   { id: 'seo', label: 'SEO Settings', icon: <FaSearch className="h-4 w-4" /> },
 ] as const;
 
-const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSave, onCancel }) => {
+const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSave, onCancel, onStateChange }) => {
   const [formData, setFormData] = useState<FormData>({
     name: '',
     categoryId: '',
@@ -280,6 +285,13 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
     dualKeywords: []
   });
 
+  const initialForm = useRef(JSON.stringify(formData));
+  const savingRef = useRef(false);
+  const previewUrls = useRef(new Set<string>());
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => () => { previewUrls.current.forEach(url => URL.revokeObjectURL(url)); }, []);
+  const releasePreview = (url: string) => { if (previewUrls.current.delete(url)) URL.revokeObjectURL(url); };
+
   const [categories, setCategories] = useState<Category[]>([]);
   const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
   const [allProducts, setAllProducts] = useState<Product[]>([]);
@@ -292,26 +304,39 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
   const [keywordInput, setKeywordInput] = useState('');
   const [showSEOPreview, setShowSEOPreview] = useState(false);
   const [activeTab, setActiveTab] = useState<'general' | 'media' | 'specs' | 'seo'>('general');
+  useEffect(() => { onStateChange?.({ dirty: JSON.stringify(formData) !== initialForm.current, saving: isLoading }); }, [formData, isLoading, onStateChange]);
+  useEffect(() => { scrollRef.current?.scrollTo({ top: 0 }); }, [activeTab]);
 
-  // Load categories and subcategories
-  useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [categoriesRes, subcategoriesRes, productsRes] = await Promise.all([
-          categoryAPI.getAll(),
-          subcategoryAPI.getAll(),
-          productAPI.getAll(1, 500)
-        ]);
-        setCategories(Array.isArray(categoriesRes) ? categoriesRes : []);
-        setSubcategories(Array.isArray(subcategoriesRes) ? subcategoriesRes : []);
-        setAllProducts(Array.isArray(productsRes?.products) ? productsRes.products : []);
-      } catch (err) {
-        console.error('Error loading categories:', err);
-        setError('Failed to load categories');
-      }
-    };
-    loadData();
+  const [loadingLookups, setLoadingLookups] = useState(true);
+  const [lookupError, setLookupError] = useState('');
+  const [variantsLoading, setVariantsLoading] = useState(false);
+  const [variantsError, setVariantsError] = useState('');
+  const variantsLoaded = useRef(false);
+  const variantsPending = useRef(false);
+  const loadLookups = useCallback(async () => {
+    setLoadingLookups(true);
+    setLookupError('');
+    try {
+      const [categories, subcategories] = await Promise.all([categoryAPI.getAll(), subcategoryAPI.getAll()]);
+      setCategories(categories);
+      setSubcategories(subcategories);
+    } catch { setLookupError('Could not load categories. Reload them before saving.'); }
+    finally { setLoadingLookups(false); }
   }, []);
+  useEffect(() => { loadLookups(); }, [loadLookups]);
+  const loadVariantProducts = useCallback(async () => {
+    if (variantsPending.current) return;
+    variantsPending.current = true;
+    setVariantsLoading(true);
+    setVariantsError('');
+    try {
+      const response = await productAPI.getAllForAdmin();
+      setAllProducts(response.products);
+      variantsLoaded.current = true;
+    } catch { setVariantsError('Product links could not load. Your other product details are still available.'); }
+    finally { variantsPending.current = false; setVariantsLoading(false); }
+  }, []);
+  useEffect(() => { if (activeTab === 'media' && !variantsLoaded.current) loadVariantProducts(); }, [activeTab, loadVariantProducts]);
 
   // Check backlinks for linked variant product pages
   const checkBacklinks = useCallback(async () => {
@@ -462,6 +487,7 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
         dualKeywords: Array.isArray(product.dualKeywords) ? (product.dualKeywords as any) : []
       };
 
+      initialForm.current = JSON.stringify(newFormData);
       setFormData(newFormData);
     }
   }, [product]);
@@ -495,7 +521,13 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
     const file = e.target.files?.[0];
     if (!file) return;
 
+    const validation = validateProductImage(file);
+    e.target.value = '';
+    if (validation) { setError(validation); scrollRef.current?.scrollTo({ top: 0 }); return; }
+    setError('');
+    releasePreview(type === 'main' ? formData.imagePreviews.main : formData.imagePreviews.additional[index || 0]);
     const previewUrl = URL.createObjectURL(file);
+    previewUrls.current.add(previewUrl);
 
     if (type === 'main') {
       setFormData(prev => ({
@@ -519,6 +551,7 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
   };
 
   const removeMainImage = () => {
+    releasePreview(formData.imagePreviews.main);
     setFormData(prev => ({
       ...prev,
       image: '',
@@ -528,6 +561,7 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
   };
 
   const removeAdditionalImage = (index: number) => {
+    releasePreview(formData.imagePreviews.additional[index]);
     setFormData(prev => {
       const additionalImageFiles = [...prev.additionalImageFiles];
       const additionalPreviews = [...prev.imagePreviews.additional];
@@ -707,20 +741,35 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingRef.current) return;
+    savingRef.current = true;
     setError('');
     setSuccess('');
     setIsLoading(true);
 
     try {
-      if (!formData.name || !formData.description || !formData.categoryId) {
+      if (!formData.name.trim() || !formData.description.trim() || !formData.categoryId) {
+        setActiveTab('general');
         setError('Please fill all required fields (Name, Description, and Category)');
         setIsLoading(false);
         return;
       }
 
-      if (!product && !formData.imageFile && !formData.imagePreviews.main) {
-        setError('At least one main image is required for new products.');
+      if (!formData.imageFile && !formData.imagePreviews.main) {
+        setActiveTab('general');
+        setError('Add a main image before creating this product.');
         setIsLoading(false);
+        return;
+      }
+
+      if (formData.slug.trim() && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(formData.slug.trim())) {
+        setActiveTab('seo');
+        setError('Use lowercase letters, numbers, and single hyphens in the product URL.');
+        return;
+      }
+      if (formData.colorHex.trim() && !/^#[0-9a-f]{6}$/i.test(formData.colorHex.trim())) {
+        setActiveTab('media');
+        setError('Enter a six-digit color code, such as #2563EB.');
         return;
       }
 
@@ -740,10 +789,10 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
       ].filter(Boolean)));
 
       const productData: Record<string, unknown> = {
-        name: formData.name,
-        description: formData.description,
+        name: formData.name.trim(),
+        description: formData.description.trim(),
         categoryId: formData.categoryId,
-        subcategoryId: formData.subcategoryId || undefined,
+        subcategoryId: formData.subcategoryId || null,
         features: formData.features.filter(f => f.trim() !== ''),
         faqs: formData.faqs.filter(f => f.question.trim() !== '' && f.answer.trim() !== ''),
         specifications: formData.specifications,
@@ -786,28 +835,11 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
         const uploadResponse = await uploadAPI.uploadImages(uploadFormData);
         const uploadedUrls = uploadResponse.urls || [];
 
-        let urlIndex = 0;
-        if (formData.imageFile && uploadedUrls[urlIndex]) {
-          productData.image = uploadedUrls[urlIndex];
-          urlIndex++;
-        } else {
-          productData.image = formData.imagePreviews.main || formData.image || '';
-        }
-
-        const images = formData.imagePreviews.additional.map((preview, index) => {
-          const file = formData.additionalImageFiles[index];
-          if (file && uploadedUrls[urlIndex]) {
-            const uploadedUrl = uploadedUrls[urlIndex];
-            urlIndex++;
-            return uploadedUrl;
-          }
-          return preview || formData.images[index] || '';
-        }).filter(Boolean);
-        productData.images = images;
-      } else if (product) {
-        productData.image = formData.imagePreviews.main || formData.image;
-        productData.images = formData.imagePreviews.additional.filter(Boolean);
+        Object.assign(productData, resolveProductImages(formData.imagePreviews.main, formData.imagePreviews.additional, !!formData.imageFile, formData.additionalImageFiles.map(Boolean), uploadedUrls));
+      } else {
+        Object.assign(productData, resolveProductImages(formData.imagePreviews.main || formData.image, formData.imagePreviews.additional, false, [], []));
       }
+
 
       if (product && product._id) {
         await productAPI.update(product._id, productData);
@@ -817,7 +849,7 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
         setSuccess('Product created successfully');
       }
 
-      setTimeout(() => onSave(), 1000);
+      onSave();
 
     } catch (err) {
       console.error('Error saving product:', err);
@@ -826,7 +858,9 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
         errorMessage = err.message;
       }
       setError(errorMessage);
+      scrollRef.current?.scrollTo({ top: 0 });
     } finally {
+      savingRef.current = false;
       setIsLoading(false);
     }
   };
@@ -842,38 +876,60 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
     formData.isAvailable ? 'Available' : 'Hidden'
   ].filter(Boolean);
 
-  return (
-    <form onSubmit={handleSubmit} className="bg-slate-50 min-h-full">
-      <div className="grid grid-cols-1 gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="space-y-5">
-          {/* Tab Navigation - Improved */}
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="flex overflow-x-auto">
-              {tabs.map((tab, idx) => {
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`relative flex flex-1 min-w-[120px] items-center justify-center gap-2 px-3 sm:px-4 py-3.5 text-xs sm:text-sm font-semibold transition-all duration-200 border-b-2 ${
-                      isActive
-                        ? 'border-primary text-primary bg-primary/5'
-                        : 'border-transparent text-slate-500 hover:text-slate-800 hover:bg-slate-50'
-                    }`}
-                  >
-                    <span className={isActive ? 'text-primary' : 'text-slate-400'}>
-                      {tab.icon}
-                    </span>
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+  const mainPhotoField = (
+                  <div>
+                    <label className={labelClass}>Main Product Image *</label>
+                    <div className="product-main-photo">
+                      <div className="product-main-photo-preview relative flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
+                        {formData.imagePreviews.main ? (
+                          <>
+                            <Image
+                              src={formData.imagePreviews.main}
+                              alt="Main preview"
+                              fill
+                              className="object-contain p-2"
+                              sizes="180px"
+                            />
+                            <button
+                              type="button"
+                              onClick={removeMainImage}
+                              className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white/95 text-slate-600 shadow-sm transition hover:bg-red-50 hover:text-red-600"
+                              aria-label="Remove main image"
+                            >
+                              <FaTimes className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        ) : (
+                          <FaCamera className="h-9 w-9 text-slate-400" />
+                        )}
+                      </div>
+                      <label
+                        htmlFor="main-product-image"
+                        className="product-main-photo-upload flex min-h-28 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-5 py-6 text-center transition hover:border-primary hover:bg-primary-light/40"
+                      >
+                        <FaCloudUploadAlt className="mb-2 h-6 w-6 text-primary" />
+                        <span className="text-sm font-semibold text-slate-900">Choose main image</span>
+                        <span className="mt-1 text-xs text-slate-500">JPG, PNG, or WebP · Up to 5 MB</span>
+                        <input
+                          id="main-product-image"
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          onChange={(e) => handleImageUpload(e, 'main')}
+                          className="sr-only" aria-label="Choose main product image"
+                        />
+                      </label>
+                    </div>
+                  </div>
+  );
 
+  return (
+    <form onSubmit={handleSubmit} className="product-editor flex min-h-0 flex-1 flex-col bg-slate-50">
+      <div className="shrink-0 border-b border-slate-200 bg-white px-4 pt-3 sm:px-6"><AdminTabs value={activeTab} onChange={value => setActiveTab(value as typeof activeTab)} label="Product editor" items={[{ id: 'general', label: 'Details' }, { id: 'media', label: 'Photos & colors' }, { id: 'specs', label: 'Specifications' }, { id: 'seo', label: 'Search appearance' }]} /></div>
+      <div ref={scrollRef} className="product-editor-scroll grid min-h-0 flex-1 grid-cols-1 items-start gap-5 overflow-y-auto p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_260px]">
+        <div className="space-y-5">
+          {lookupError && <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">{lookupError} <button type="button" onClick={loadLookups} className="ml-2 font-medium underline">Reload categories</button></div>}
           {error && (
-            <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-700 shadow-sm">
+            <div role="alert" className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-700 shadow-sm">
               <FaInfoCircle className="mt-0.5 h-4 w-4 flex-none text-red-500" />
               <span>{error}</span>
             </div>
@@ -890,10 +946,10 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
             <FormSection title="Basic Information" icon={<FaFileAlt className="h-4 w-4" />}>
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <div>
-                  <label className={labelClass}>Product Name *</label>
-                  <input
+                  <label htmlFor="admin-field-1" className={labelClass}>Product Name *</label>
+                  <input id="admin-field-1"
                     type="text"
-                    name="name"
+                    name="name" maxLength={200}
                     value={formData.name}
                     onChange={handleInputChange}
                     className={inputClass}
@@ -902,15 +958,15 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                 </div>
 
                 <div>
-                  <label className={labelClass}>Category *</label>
-                  <select
-                    name="categoryId"
+                  <label htmlFor="admin-field-2" className={labelClass}>Category *</label>
+                  <select id="admin-field-2"
+                    name="categoryId" disabled={loadingLookups}
                     value={formData.categoryId}
                     onChange={handleCategoryChange}
                     className={inputClass}
                     required
                   >
-                    <option value="">Select Category</option>
+                    <option value="">{loadingLookups ? 'Loading categories…' : 'Select category'}</option>
                     {categories.map((category) => (
                       <option key={category._id || category.id} value={category._id || category.id}>
                         {category.name}
@@ -920,8 +976,8 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                 </div>
 
                 <div>
-                  <label className={labelClass}>Subcategory</label>
-                  <select
+                  <label htmlFor="admin-field-3" className={labelClass}>Subcategory</label>
+                  <select id="admin-field-3"
                     name="subcategoryId"
                     value={formData.subcategoryId || ''}
                     onChange={handleInputChange}
@@ -938,8 +994,8 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                 </div>
 
                 <div>
-                  <label className={labelClass}>Material</label>
-                  <input
+                  <label htmlFor="admin-field-4" className={labelClass}>Material</label>
+                  <input id="admin-field-4"
                     type="text"
                     name="material"
                     value={formData.material}
@@ -950,9 +1006,9 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                 </div>
 
                 <div className="md:col-span-2">
-                  <label className={labelClass}>Product Description *</label>
-                  <textarea
-                    name="description"
+                  <label htmlFor="admin-field-5" className={labelClass}>Product Description *</label>
+                  <textarea id="admin-field-5"
+                    name="description" maxLength={2000}
                     value={formData.description}
                     onChange={handleInputChange}
                     className={`${inputClass} min-h-32 resize-y`}
@@ -964,7 +1020,14 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
             </FormSection>
           )}
 
+          {activeTab === 'general' && (
+            <FormSection title="Main photo" icon={<FaImage className="h-4 w-4" />}>
+              {mainPhotoField}
+            </FormSection>
+          )}
+
           {activeTab === 'seo' && (
+
             <FormSection title="SEO Optimization" icon={<FaSearch className="h-4 w-4" />}>
               <div className="space-y-5">
                 <div>
@@ -981,7 +1044,7 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                   </div>
                   <input
                     type="text"
-                    name="slug"
+                    aria-label="Product URL slug" name="slug"
                     value={formData.slug}
                     onChange={handleInputChange}
                     className={inputClass}
@@ -999,7 +1062,7 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                   </div>
                   <input
                     type="text"
-                    name="metaTitle"
+                    aria-label="Search title" name="metaTitle"
                     value={formData.metaTitle}
                     onChange={handleInputChange}
                     className={inputClass}
@@ -1016,7 +1079,7 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                     </span>
                   </div>
                   <textarea
-                    name="metaDescription"
+                    aria-label="Search description" name="metaDescription"
                     value={formData.metaDescription}
                     onChange={handleInputChange}
                     className={`${inputClass} min-h-20`}
@@ -1035,9 +1098,9 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                       onChange={(e) => setKeywordInput(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addKeyword())}
                       className={inputClass}
-                      placeholder="Type keyword and press Enter"
+                      aria-label="Add search keyword" placeholder="Type keyword and press Enter"
                     />
-                    <button
+                    <button aria-label="Add item"
                       type="button"
                       onClick={addKeyword}
                       className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary text-white shadow-sm transition hover:bg-primary-dark"
@@ -1052,7 +1115,7 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                       {formData.focusKeywords.map((kw, i) => (
                         <span key={i} className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">
                           {kw}
-                          <button type="button" onClick={() => removeKeyword(i)} className="text-slate-400 hover:text-red-500">
+                          <button aria-label="Close" type="button" onClick={() => removeKeyword(i)} className="text-slate-400 hover:text-red-500">
                             <FaTimes className="h-3 w-3" />
                           </button>
                         </span>
@@ -1093,7 +1156,7 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                           className={inputClass}
                           placeholder="Colloquial (e.g., daraj)"
                         />
-                        <button
+                        <button aria-label="Close"
                           type="button"
                           onClick={() => removeDualKeyword(i)}
                           className="flex h-10 w-10 flex-none items-center justify-center rounded-lg border border-red-200 bg-red-50 text-red-600 hover:bg-red-100"
@@ -1143,13 +1206,67 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
           )}
 
           {activeTab === 'media' && (
+
             <>
-              <FormSection title="Color Variants" icon={<FaPaintBrush className="h-4 w-4" />}>
+              <FormSection title="Product Images" icon={<FaImage className="h-4 w-4" />}>
                 <div className="space-y-5">
-                  <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_180px]">
+                  {mainPhotoField}
+                  <div>
+                    <label className={labelClass}>Additional Images</label>
+                    <div className="product-photo-gallery">
+                      {[0, 1, 2, 3, 4, 5].map((index) => (
+                        <div key={index} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+                          <div className="product-gallery-preview relative flex items-center justify-center bg-slate-100">
+                            {formData.imagePreviews.additional[index] ? (
+                              <>
+                                <Image
+                                  src={formData.imagePreviews.additional[index]}
+                                  alt={`Additional preview ${index + 1}`}
+                                  fill
+                                  className="object-contain p-2"
+                                  sizes="(max-width: 768px) 100vw, 240px"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => removeAdditionalImage(index)}
+                                  className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white/95 text-slate-600 shadow-sm transition hover:bg-red-50 hover:text-red-600"
+                                  aria-label={`Remove additional image ${index + 1}`}
+                                >
+                                  <FaTimes className="h-3.5 w-3.5" />
+                                </button>
+                              </>
+                            ) : (
+                              <FaImage className="h-7 w-7 text-slate-400" />
+                            )}
+                          </div>
+                          <label
+                            htmlFor={`additional-product-image-${index}`}
+                            className="flex cursor-pointer items-center justify-center gap-2 border-t border-slate-200 px-2 py-2 text-xs font-medium text-primary transition hover:bg-primary-light"
+                          >
+                            <FaCloudUploadAlt className="h-4 w-4" />
+                            Choose Image
+                            <input
+                              id={`additional-product-image-${index}`}
+                              type="file"
+                              accept="image/jpeg,image/png,image/webp"
+                              onChange={(e) => handleImageUpload(e, 'additional', index)}
+                              className="sr-only"
+                            />
+                          </label>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </FormSection>
+
+              <FormSection title="Colors & linked products" icon={<FaPaintBrush className="h-4 w-4" />}>
+                {variantsError && <p role="alert" className="mb-4 text-xs text-amber-700">{variantsError} <button type="button" onClick={loadVariantProducts} className="underline">Try again</button></p>}
+                <div className="space-y-5">
+                  <div className="product-color-fields">
                     <div>
-                      <label className={labelClass}>Current Product Color</label>
-                      <input
+                      <label htmlFor="admin-field-6" className={labelClass}>Current Product Color</label>
+                      <input id="admin-field-6"
                         type="text"
                         name="colorName"
                         value={formData.colorName}
@@ -1163,14 +1280,14 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                       <div className="flex gap-2">
                         <input
                           type="color"
-                          name="colorHex"
+                          aria-label="Color hex code" name="colorHex"
                           value={formData.colorHex || '#475569'}
                           onChange={handleInputChange}
                           className="h-10 w-12 cursor-pointer rounded-lg border border-slate-300 p-0.5 bg-white shrink-0"
                         />
                         <input
                           type="text"
-                          name="colorHex"
+                          aria-label="Color hex code" name="colorHex"
                           value={formData.colorHex}
                           onChange={handleInputChange}
                           className={inputClass}
@@ -1184,7 +1301,7 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                     <div className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                       <div>
                         <h4 className="text-sm font-bold text-slate-900">Linked Color Pages</h4>
-                        <p className="mt-1 text-xs text-slate-500">Create each color as a separate product, then choose its matching product page here.</p>
+                        <p className="mt-1 text-xs text-slate-500">Link another product to offer it as a color option.</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -1196,14 +1313,14 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                           Add Color
                         </button>
 
-                        <button
+                        <button aria-label="Synchronize linked colors"
                           type="button"
                           onClick={ensureBidirectionalLinks}
                           disabled={isSyncingVariants || !product?._id}
                           className="inline-flex items-center justify-center gap-2 rounded-lg border border-green-200 bg-white px-3 py-2 text-sm font-semibold text-green-700 transition hover:bg-green-50 disabled:opacity-60"
                         >
                           <FaSync className="h-3.5 w-3.5" />
-                          {isSyncingVariants ? 'Synchronizing...' : 'Ensure bidirectional links'}
+                          {isSyncingVariants ? 'Synchronizing...' : 'Sync links'}
                         </button>
                       </div>
                     </div>
@@ -1240,7 +1357,7 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                                 className={inputClass}
                                 aria-label="Linked product page"
                               >
-                                <option value="">Select product page</option>
+                                <option value="">{variantsLoading ? 'Loading products…' : 'Select product page'}</option>
                                 {variant.productId && !selectableProducts.some((item) => (item._id || item.id) === variant.productId) && (
                                   <option value={variant.productId}>Linked product</option>
                                 )}
@@ -1289,105 +1406,11 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                   </div>
                 </div>
               </FormSection>
-
-              <FormSection title="Product Images" icon={<FaImage className="h-4 w-4" />}>
-                <div className="space-y-5">
-                  <div>
-                    <label className={labelClass}>Main Product Image *</label>
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-[180px_minmax(0,1fr)]">
-                      <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
-                        {formData.imagePreviews.main ? (
-                          <>
-                            <Image
-                              src={formData.imagePreviews.main}
-                              alt="Main preview"
-                              fill
-                              className="object-contain p-2"
-                              sizes="180px"
-                            />
-                            <button
-                              type="button"
-                              onClick={removeMainImage}
-                              className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white/95 text-slate-600 shadow-sm transition hover:bg-red-50 hover:text-red-600"
-                              aria-label="Remove main image"
-                            >
-                              <FaTimes className="h-3.5 w-3.5" />
-                            </button>
-                          </>
-                        ) : (
-                          <FaCamera className="h-9 w-9 text-slate-400" />
-                        )}
-                      </div>
-                      <label
-                        htmlFor="main-product-image"
-                        className="flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-white px-5 py-6 text-center transition hover:border-primary hover:bg-primary-light/40"
-                      >
-                        <FaCloudUploadAlt className="mb-3 h-9 w-9 text-primary" />
-                        <span className="text-sm font-semibold text-slate-900">Choose main image</span>
-                        <span className="mt-1 text-xs text-slate-500">JPG, PNG, or WEBP</span>
-                        <input
-                          id="main-product-image"
-                          type="file"
-                          accept="image/*"
-                          onChange={(e) => handleImageUpload(e, 'main')}
-                          className="sr-only"
-                        />
-                      </label>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label className={labelClass}>Additional Images</label>
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-4">
-                      {[0, 1, 2, 3, 4, 5].map((index) => (
-                        <div key={index} className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-                          <div className="relative flex h-36 items-center justify-center bg-slate-100">
-                            {formData.imagePreviews.additional[index] ? (
-                              <>
-                                <Image
-                                  src={formData.imagePreviews.additional[index]}
-                                  alt={`Additional preview ${index + 1}`}
-                                  fill
-                                  className="object-contain p-2"
-                                  sizes="(max-width: 768px) 100vw, 240px"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => removeAdditionalImage(index)}
-                                  className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white/95 text-slate-600 shadow-sm transition hover:bg-red-50 hover:text-red-600"
-                                  aria-label={`Remove additional image ${index + 1}`}
-                                >
-                                  <FaTimes className="h-3.5 w-3.5" />
-                                </button>
-                              </>
-                            ) : (
-                              <FaImage className="h-7 w-7 text-slate-400" />
-                            )}
-                          </div>
-                          <label
-                            htmlFor={`additional-product-image-${index}`}
-                            className="flex cursor-pointer items-center justify-center gap-2 border-t border-slate-200 px-3 py-3 text-sm font-semibold text-primary transition hover:bg-primary-light"
-                          >
-                            <FaCloudUploadAlt className="h-4 w-4" />
-                            Choose Image
-                            <input
-                              id={`additional-product-image-${index}`}
-                              type="file"
-                              accept="image/*"
-                              onChange={(e) => handleImageUpload(e, 'additional', index)}
-                              className="sr-only"
-                            />
-                          </label>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </FormSection>
             </>
           )}
 
           {activeTab === 'specs' && (
+
             <>
               <FormSection title="Product Features" icon={<FaTags className="h-4 w-4" />}>
                 <div className="space-y-3">
@@ -1431,40 +1454,40 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
               <FormSection title="Product Specifications" icon={<FaCubes className="h-4 w-4" />}>
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                   <div>
-                    <label className={labelClass}>Material Specification</label>
-                    <input type="text" name="specifications.material" value={formData.specifications.material} onChange={handleInputChange} className={inputClass} placeholder="e.g., 20/22 Gauge Tata Steel" />
+                    <label htmlFor="admin-field-7" className={labelClass}>Material Specification</label>
+                    <input id="admin-field-7" type="text" name="specifications.material" value={formData.specifications.material} onChange={handleInputChange} className={inputClass} placeholder="e.g., 20/22 Gauge Tata Steel" />
                   </div>
                   <div>
-                    <label className={labelClass}>Dimensions (Overall H x W x D)</label>
-                    <input type="text" name="specifications.dimensions" value={formData.specifications.dimensions} onChange={handleInputChange} className={inputClass} placeholder="e.g., 72 x 36 x 18 inches" />
+                    <label htmlFor="admin-field-8" className={labelClass}>Dimensions (Overall H x W x D)</label>
+                    <input id="admin-field-8" type="text" name="specifications.dimensions" value={formData.specifications.dimensions} onChange={handleInputChange} className={inputClass} placeholder="e.g., 72 x 36 x 18 inches" />
                   </div>
                   <div>
-                    <label className={labelClass}>Warranty / Guarantee</label>
-                    <input type="text" name="specifications.guarantee" value={formData.specifications.guarantee} onChange={handleInputChange} className={inputClass} placeholder="e.g., 10-Year Warranty" />
+                    <label htmlFor="admin-field-9" className={labelClass}>Warranty / Guarantee</label>
+                    <input id="admin-field-9" type="text" name="specifications.guarantee" value={formData.specifications.guarantee} onChange={handleInputChange} className={inputClass} placeholder="e.g., 10-Year Warranty" />
                   </div>
                   <div>
-                    <label className={labelClass}>Model Type</label>
-                    <input type="text" name="specifications.modelType" value={formData.specifications.modelType} onChange={handleInputChange} className={inputClass} placeholder="e.g., Double Door" />
+                    <label htmlFor="admin-field-10" className={labelClass}>Model Type</label>
+                    <input id="admin-field-10" type="text" name="specifications.modelType" value={formData.specifications.modelType} onChange={handleInputChange} className={inputClass} placeholder="e.g., Double Door" />
                   </div>
                   <div>
-                    <label className={labelClass}>Model Width</label>
-                    <input type="text" name="specifications.modelWidth" value={formData.specifications.modelWidth} onChange={handleInputChange} className={inputClass} placeholder="e.g., 3 Feet" />
+                    <label htmlFor="admin-field-11" className={labelClass}>Model Width</label>
+                    <input id="admin-field-11" type="text" name="specifications.modelWidth" value={formData.specifications.modelWidth} onChange={handleInputChange} className={inputClass} placeholder="e.g., 3 Feet" />
                   </div>
                   <div>
-                    <label className={labelClass}>Number of Hangers</label>
-                    <input type="text" name="specifications.hangers" value={formData.specifications.hangers} onChange={handleInputChange} className={inputClass} placeholder="e.g., 1 Rod" />
+                    <label htmlFor="admin-field-12" className={labelClass}>Number of Hangers</label>
+                    <input id="admin-field-12" type="text" name="specifications.hangers" value={formData.specifications.hangers} onChange={handleInputChange} className={inputClass} placeholder="e.g., 1 Rod" />
                   </div>
                   <div>
-                    <label className={labelClass}>Number of Doors</label>
-                    <input type="text" name="specifications.noOfDoors" value={formData.specifications.noOfDoors} onChange={handleInputChange} className={inputClass} placeholder="e.g., 2 Doors" />
+                    <label htmlFor="admin-field-13" className={labelClass}>Number of Doors</label>
+                    <input id="admin-field-13" type="text" name="specifications.noOfDoors" value={formData.specifications.noOfDoors} onChange={handleInputChange} className={inputClass} placeholder="e.g., 2 Doors" />
                   </div>
                   <div>
-                    <label className={labelClass}>Type of Paint / Finish</label>
-                    <input type="text" name="specifications.typeOfPaint" value={formData.specifications.typeOfPaint} onChange={handleInputChange} className={inputClass} placeholder="e.g., Powder Coated" />
+                    <label htmlFor="admin-field-14" className={labelClass}>Type of Paint / Finish</label>
+                    <input id="admin-field-14" type="text" name="specifications.typeOfPaint" value={formData.specifications.typeOfPaint} onChange={handleInputChange} className={inputClass} placeholder="e.g., Powder Coated" />
                   </div>
                   <div className="md:col-span-2">
-                    <label className={labelClass}>Brand</label>
-                    <input type="text" name="specifications.brand" value={formData.specifications.brand} onChange={handleInputChange} className={inputClass} placeholder="e.g., Manish Steel Furniture" />
+                    <label htmlFor="admin-field-15" className={labelClass}>Brand</label>
+                    <input id="admin-field-15" type="text" name="specifications.brand" value={formData.specifications.brand} onChange={handleInputChange} className={inputClass} placeholder="e.g., Manish Steel Furniture" />
                   </div>
                 </div>
               </FormSection>
@@ -1473,9 +1496,9 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                 <div>
                   <label className={labelClass}>Dimensions shown on product cards (mm)</label>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <input type="number" name="dimensions.length" value={formData.dimensions.length} onChange={handleInputChange} className={inputClass} placeholder="Length" min="0" />
-                    <input type="number" name="dimensions.width" value={formData.dimensions.width} onChange={handleInputChange} className={inputClass} placeholder="Width" min="0" />
-                    <input type="number" name="dimensions.height" value={formData.dimensions.height} onChange={handleInputChange} className={inputClass} placeholder="Height" min="0" />
+                    <input type="number" aria-label="Product length" name="dimensions.length" value={formData.dimensions.length} onChange={handleInputChange} className={inputClass} placeholder="Length" min="0" />
+                    <input type="number" aria-label="Product width" name="dimensions.width" value={formData.dimensions.width} onChange={handleInputChange} className={inputClass} placeholder="Width" min="0" />
+                    <input type="number" aria-label="Product height" name="dimensions.height" value={formData.dimensions.height} onChange={handleInputChange} className={inputClass} placeholder="Height" min="0" />
                   </div>
                 </div>
               </FormSection>
@@ -1511,7 +1534,7 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                         </div>
                         <div>
                           <label className={labelClass}>Question</label>
-                          <input
+                          <input aria-label="Question"
                             type="text"
                             value={faq.question}
                             onChange={(e) => {
@@ -1525,7 +1548,7 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                         </div>
                         <div>
                           <label className={labelClass}>Answer</label>
-                          <textarea
+                          <textarea aria-label="Answer"
                             value={faq.answer}
                             onChange={(e) => {
                               const updated = [...formData.faqs];
@@ -1559,12 +1582,12 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
             </>
           )}
 
-          {activeTab === 'general' && (
+          {activeTab === 'specs' && (
             <FormSection title="Manufacturer Details" icon={<FaIndustry className="h-4 w-4" />}>
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                 <div>
-                  <label className={labelClass}>Name</label>
-                  <input
+                  <label htmlFor="admin-field-16" className={labelClass}>Name</label>
+                  <input id="admin-field-16"
                     type="text"
                     name="manufacturerDetails.name"
                     value={formData.manufacturerDetails.name}
@@ -1573,8 +1596,8 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>Address</label>
-                  <input
+                  <label htmlFor="admin-field-17" className={labelClass}>Address</label>
+                  <input id="admin-field-17"
                     type="text"
                     name="manufacturerDetails.address"
                     value={formData.manufacturerDetails.address}
@@ -1583,8 +1606,8 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>Email</label>
-                  <input
+                  <label htmlFor="admin-field-18" className={labelClass}>Email</label>
+                  <input id="admin-field-18"
                     type="email"
                     name="manufacturerDetails.email"
                     value={formData.manufacturerDetails.email}
@@ -1593,8 +1616,8 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                   />
                 </div>
                 <div>
-                  <label className={labelClass}>Country of Origin</label>
-                  <input
+                  <label htmlFor="admin-field-19" className={labelClass}>Country of Origin</label>
+                  <input id="admin-field-19"
                     type="text"
                     name="manufacturerDetails.countryOfOrigin"
                     value={formData.manufacturerDetails.countryOfOrigin}
@@ -1607,9 +1630,9 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
           )}
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start">
+        <aside className="space-y-4 lg:sticky lg:top-0 lg:self-start">
           {/* Product Preview Card */}
-          <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <section className="product-editor-preview hidden overflow-hidden rounded-xl border border-slate-200 bg-white lg:block">
             <div className="relative flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-slate-100 to-slate-50">
               {formData.imagePreviews.main ? (
                 <Image
@@ -1629,11 +1652,11 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
               <div className={`absolute top-3 right-3 rounded-full px-2.5 py-1 text-xs font-bold shadow-sm ${
                 formData.isAvailable ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-600'
               }`}>
-                {formData.isAvailable ? '● Live' : '● Hidden'}
+                {formData.isAvailable ? 'Visible when saved' : 'Hidden when saved'}
               </div>
             </div>
             <div className="p-4">
-              <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">Live Preview</p>
+              <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">Product preview</p>
               <h3 className="line-clamp-2 text-base font-bold text-slate-900">
                 {formData.name || <span className="text-slate-400 italic">Untitled product</span>}
               </h3>
@@ -1656,7 +1679,8 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
           </section>
 
           {/* Display Settings - Redesigned */}
-          <section className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <details className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+            <summary className="cursor-pointer px-4 py-4 text-sm font-medium text-slate-700">Visibility & homepage placement</summary>
             <div className="flex items-center gap-2.5 border-b border-slate-100 bg-slate-50 px-4 py-3">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <FaLayerGroup className="h-3.5 w-3.5" />
@@ -1708,37 +1732,28 @@ const ProductFormEnhanced: React.FC<ProductFormEnhancedProps> = ({ product, onSa
                 </label>
               ))}
             </div>
-          </section>
+          </details>
 
-          {/* Quick Tips */}
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-            <p className="text-xs font-bold text-amber-800 mb-2">💡 Quick Tips</p>
-            <ul className="space-y-1 text-xs text-amber-700">
-              <li>• Fill all tabs before saving</li>
-              <li>• Add images for better visibility</li>
-              <li>• SEO fields help with Google ranking</li>
-              <li>• FAQs appear on the product page</li>
-            </ul>
-          </div>
+
         </aside>
       </div>
 
-      <div className="sticky bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3.5 shadow-[0_-8px_24px_rgba(15,23,42,0.1)] backdrop-blur sm:px-6">
+      <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs text-slate-400 text-center sm:text-left">
-            {product ? `Editing: ${product.name || 'Product'}` : 'Creating new product'}
+            Required: name, category, description, and a main photo
           </p>
           <div className="flex gap-3">
             <button
               type="button"
-              onClick={onCancel}
+              disabled={isLoading} onClick={onCancel}
               className="flex-1 sm:flex-none rounded-lg border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 hover:border-slate-400"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isLoading}
+              disabled={isLoading || isSyncingVariants || loadingLookups || !!lookupError}
               className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isLoading ? (

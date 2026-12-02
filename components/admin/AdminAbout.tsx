@@ -182,8 +182,8 @@ const AdminAbout: React.FC = () => {
           <h2 className="text-xl font-semibold mb-4">Hero Section</h2>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-2">Hero Title</label>
-              <input
+              <label htmlFor="admin-field-1" className="block text-sm font-medium mb-2">Hero Title</label>
+              <input id="admin-field-1"
                 type="text"
                 value={aboutData.heroTitle}
                 onChange={(e) => handleInputChange('heroTitle', e.target.value)}
@@ -192,8 +192,8 @@ const AdminAbout: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-2">Hero Description</label>
-              <textarea
+              <label htmlFor="admin-field-2" className="block text-sm font-medium mb-2">Hero Description</label>
+              <textarea id="admin-field-2"
                 value={aboutData.heroDescription}
                 onChange={(e) => handleInputChange('heroDescription', e.target.value)}
                 className="w-full p-3 border rounded-lg h-24"
@@ -208,8 +208,8 @@ const AdminAbout: React.FC = () => {
           <h2 className="text-xl font-semibold mb-4">Our Story</h2>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-2">Story Title</label>
-              <input
+              <label htmlFor="admin-field-3" className="block text-sm font-medium mb-2">Story Title</label>
+              <input id="admin-field-3"
                 type="text"
                 value={aboutData.storyTitle}
                 onChange={(e) => handleInputChange('storyTitle', e.target.value)}
@@ -218,8 +218,8 @@ const AdminAbout: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-2">Story Image URL</label>
-              <input
+              <label htmlFor="admin-field-4" className="block text-sm font-medium mb-2">Story Image URL</label>
+              <input id="admin-field-4"
                 type="url"
                 value={aboutData.storyImage}
                 onChange={(e) => handleInputChange('storyImage', e.target.value)}
@@ -262,8 +262,8 @@ const AdminAbout: React.FC = () => {
           <h2 className="text-xl font-semibold mb-4">Vision & Mission</h2>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-2">Vision</label>
-              <textarea
+              <label htmlFor="admin-field-5" className="block text-sm font-medium mb-2">Vision</label>
+              <textarea id="admin-field-5"
                 value={aboutData.vision}
                 onChange={(e) => handleInputChange('vision', e.target.value)}
                 className="w-full p-3 border rounded-lg h-24"
@@ -271,8 +271,8 @@ const AdminAbout: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-2">Mission</label>
-              <textarea
+              <label htmlFor="admin-field-6" className="block text-sm font-medium mb-2">Mission</label>
+              <textarea id="admin-field-6"
                 value={aboutData.mission}
                 onChange={(e) => handleInputChange('mission', e.target.value)}
                 className="w-full p-3 border rounded-lg h-24"
@@ -328,8 +328,8 @@ const AdminAbout: React.FC = () => {
           <h2 className="text-xl font-semibold mb-4">Workshop & Team</h2>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium mb-2">Workshop Title</label>
-              <input
+              <label htmlFor="admin-field-7" className="block text-sm font-medium mb-2">Workshop Title</label>
+              <input id="admin-field-7"
                 type="text"
                 value={aboutData.workshopTitle}
                 onChange={(e) => handleInputChange('workshopTitle', e.target.value)}
@@ -338,8 +338,8 @@ const AdminAbout: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-2">Workshop Description</label>
-              <textarea
+              <label htmlFor="admin-field-8" className="block text-sm font-medium mb-2">Workshop Description</label>
+              <textarea id="admin-field-8"
                 value={aboutData.workshopDescription}
                 onChange={(e) => handleInputChange('workshopDescription', e.target.value)}
                 className="w-full p-3 border rounded-lg h-20"

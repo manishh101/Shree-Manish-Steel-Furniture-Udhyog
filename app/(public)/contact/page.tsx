@@ -1,6 +1,7 @@
 import React from 'react';
 import ContactPageContent from '@/components/ContactPageContent';
 import type { Metadata } from 'next';
+import styles from './contact.module.css';
 
 export const metadata: Metadata = {
   title: 'Contact Furniture Shop Biratnagar | सम्पर्क - श्री मनिष स्टील फर्निचर',
@@ -49,9 +50,9 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div>
+    <div className={styles.page}>
       {/* Hero Section */}
-      <section className="bg-primary text-white py-16">
+      <section className={`${styles.hero} bg-primary text-white`}>
         <div className="container mx-auto px-8 md:px-16 lg:px-24">
           <h1 className="text-4xl md:text-5xl font-bold mb-6">Contact Us</h1>
           <p className="text-lg md:text-xl max-w-3xl">

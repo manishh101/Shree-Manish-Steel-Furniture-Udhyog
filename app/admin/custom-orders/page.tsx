@@ -1,6 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import AdminDialog from '@/components/admin/AdminDialog';
+import AdminPageHeading from '@/components/admin/AdminPageHeading';
+
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { customOrderAPI, CustomOrder } from '@/services/api';
 import { 
   FaEye,
@@ -18,6 +21,7 @@ import {
 } from 'react-icons/fa';
 
 const AdminCustomOrders = () => {
+  const requestId = useRef(0);
   const [orders, setOrders] = useState<CustomOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -28,19 +32,27 @@ const AdminCustomOrders = () => {
   const [showNotification, setShowNotification] = useState(false);
   const [notificationMessage, setNotificationMessage] = useState('');
 
+  useEffect(() => {
+    const status = new URLSearchParams(window.location.search).get('status');
+    if (status && ['new', 'in-progress', 'quoted', 'approved', 'manufacturing', 'completed', 'delivered', 'cancelled'].includes(status)) setFilterStatus(status);
+  }, []);
+
   const loadOrders = useCallback(async () => {
+    const request = ++requestId.current;
     try {
       setLoading(true);
       setError('');
       
       const response = await customOrderAPI.getAll(currentPage, filterStatus !== 'all' ? filterStatus : undefined);
+      if (request !== requestId.current) return;
       setOrders(response.orders || []);
       setTotalPages(response.totalPages || 1);
     } catch (err) {
+      if (request !== requestId.current) return;
       console.error('Error loading custom orders:', err);
       setError(`Failed to load orders: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
-      setLoading(false);
+      if (request === requestId.current) setLoading(false);
     }
   }, [filterStatus, currentPage]);
 
@@ -171,7 +183,7 @@ const AdminCustomOrders = () => {
 
   // Notification component
   const Notification = ({ message }: { message: string }) => (
-    <div className="fixed bottom-4 right-4 z-50">
+    <div role="status" className="fixed bottom-4 right-4 z-50">
       <div className="bg-green-100 border-l-4 border-green-500 text-green-700 px-4 py-2 rounded shadow-md text-sm flex items-center">
         <FaCheck className="h-4 w-4 mr-2" />
         {message}
@@ -192,16 +204,13 @@ const AdminCustomOrders = () => {
   ];
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="admin-page">
       {showNotification && <Notification message={notificationMessage} />}
       
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-3">
-        <h1 className="text-xl sm:text-2xl font-bold text-primary flex items-center">
-          <FaShoppingBag className="mr-2" />
-          Custom Orders
-        </h1>
+        <AdminPageHeading />
         <div className="flex gap-2">
-          <select
+          <select aria-label="Filter orders by status"
             value={filterStatus}
             onChange={(e) => {
               setFilterStatus(e.target.value);
@@ -216,7 +225,7 @@ const AdminCustomOrders = () => {
           </select>
           <button 
             onClick={loadOrders}
-            className="bg-blue-600 text-white px-3 py-2 rounded-md hover:bg-blue-700 transition-colors flex items-center text-sm"
+            className="admin-button-secondary bg-blue-600 text-white px-3 py-2 rounded-md hover:bg-blue-700 transition-colors flex items-center text-sm"
             disabled={loading}
           >
             <FaSync className={`mr-2 ${loading ? 'animate-spin' : ''}`} />
@@ -228,7 +237,7 @@ const AdminCustomOrders = () => {
       {error && (
         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4 flex items-center justify-between">
           <span>{error}</span>
-          <button onClick={() => setError('')} className="text-red-700 hover:text-red-900">
+          <button aria-label="Close" onClick={() => setError('')} className="text-red-700 hover:text-red-900">
             <FaTimes className="h-4 w-4" />
           </button>
         </div>
@@ -240,7 +249,8 @@ const AdminCustomOrders = () => {
         </div>
       ) : (
         <div className="bg-white rounded-lg shadow-md overflow-hidden">
-          <div className="overflow-x-auto">
+          <div className="divide-y divide-slate-100 md:hidden">{orders.map(order => <article key={order._id} className="p-4"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h2 className="text-sm font-medium text-slate-800">{order.name}</h2><p className="mt-1 break-all text-xs text-slate-400">{order.email}</p></div><select aria-label={`Status for ${order.name}`} value={order.status} onChange={event => handleStatusChange(order._id, event.target.value)} className="max-w-full px-2 text-xs">{statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></div><p className="mt-4 text-xs text-slate-500">{formatProductType(order.productType)} · {formatBudget(order.budget)}</p><p className="mt-2 text-xs text-slate-400">{new Date(order.createdAt).toLocaleDateString()}</p><div className="mt-4 flex gap-2"><button className="admin-button" onClick={() => setSelectedOrder(order)}>View details</button><button className="admin-button !text-red-600" onClick={() => handleDelete(order._id)}>Delete</button></div></article>)}{!orders.length && <p className="p-8 text-center text-sm text-slate-500">No orders match this status.</p>}</div>
+          <div className="hidden overflow-x-auto md:block">
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
@@ -256,7 +266,7 @@ const AdminCustomOrders = () => {
                 {orders.map((order) => (
                   <tr key={order._id} className="hover:bg-gray-50">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <select
+                      <select aria-label="Order status"
                         value={order.status}
                         onChange={(e) => handleStatusChange(order._id, e.target.value)}
                         className={`px-2.5 py-1 rounded-full text-xs font-medium border-0 cursor-pointer ${getStatusBadge(order.status)}`}
@@ -278,14 +288,14 @@ const AdminCustomOrders = () => {
                       {new Date(order.createdAt).toLocaleDateString()}
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                      <button 
+                      <button aria-label="View Details"
                         onClick={() => setSelectedOrder(order)}
                         className="text-primary hover:text-primary/80 mr-3"
                         title="View Details"
                       >
                         <FaEye className="h-5 w-5" />
                       </button>
-                      <button 
+                      <button aria-label="Delete Order"
                         onClick={() => handleDelete(order._id)}
                         className="text-red-600 hover:text-red-800"
                         title="Delete Order"
@@ -309,7 +319,7 @@ const AdminCustomOrders = () => {
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex justify-center items-center py-4 border-t bg-gray-50">
-              <button
+              <button aria-label="Previous"
                 onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                 disabled={currentPage === 1}
                 className="p-2 rounded hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -321,7 +331,7 @@ const AdminCustomOrders = () => {
                 Page {currentPage} of {totalPages}
               </span>
               
-              <button
+              <button aria-label="Next"
                 onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                 disabled={currentPage === totalPages}
                 className="p-2 rounded hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -335,11 +345,11 @@ const AdminCustomOrders = () => {
 
       {/* View Modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 p-4">
+        <AdminDialog label="Order details" onClose={() => setSelectedOrder(null)} className="fixed inset-0 bg-slate-950/40 flex justify-center items-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center p-4 border-b">
               <h2 className="text-lg font-bold text-primary">Order Details</h2>
-              <button onClick={() => setSelectedOrder(null)} className="text-gray-500 hover:text-gray-700">
+              <button aria-label="Close order details" onClick={() => setSelectedOrder(null)} className="text-gray-500 hover:text-gray-700">
                 ✕
               </button>
             </div>
@@ -357,7 +367,7 @@ const AdminCustomOrders = () => {
                   <div className="flex items-center group text-sm text-gray-600">
                     <FaEnvelope className="h-4 w-4 mr-2 text-gray-400" />
                     <a href={`mailto:${selectedOrder.email}`} className="hover:text-primary">{selectedOrder.email}</a>
-                    <button
+                    <button aria-label="Copy"
                       onClick={() => copyToClipboard(selectedOrder.email, 'Email')}
                       className="ml-2 opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded"
                     >
@@ -367,7 +377,7 @@ const AdminCustomOrders = () => {
                   <div className="flex items-center group text-sm text-gray-600">
                     <FaPhone className="h-4 w-4 mr-2 text-gray-400" />
                     <a href={`tel:${selectedOrder.phone}`} className="hover:text-primary">{selectedOrder.phone}</a>
-                    <button
+                    <button aria-label="Copy"
                       onClick={() => copyToClipboard(selectedOrder.phone, 'Phone')}
                       className="ml-2 opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded"
                     >
@@ -377,7 +387,7 @@ const AdminCustomOrders = () => {
                   <div className="flex items-start group text-sm text-gray-600">
                     <FaMapMarkerAlt className="h-4 w-4 mr-2 mt-0.5 text-gray-400 flex-shrink-0" />
                     <span className="hover:text-primary">{selectedOrder.address}</span>
-                    <button
+                    <button aria-label="Copy"
                       onClick={() => copyToClipboard(selectedOrder.address, 'Address')}
                       className="ml-2 opacity-0 group-hover:opacity-100 p-1 hover:bg-gray-200 rounded flex-shrink-0"
                     >
@@ -438,8 +448,8 @@ const AdminCustomOrders = () => {
             </div>
             <div className="flex flex-wrap justify-between gap-2 p-4 border-t">
               <div className="flex items-center gap-2">
-                <label className="text-sm text-gray-600">Update Status:</label>
-                <select 
+                <label htmlFor="custom-orders-field-1" className="text-sm text-gray-600">Update Status:</label>
+                <select id="custom-orders-field-1"
                   value={selectedOrder.status}
                   onChange={(e) => handleStatusChange(selectedOrder._id, e.target.value)}
                   className="border border-gray-300 rounded-md px-3 py-1.5 text-sm"
@@ -466,7 +476,7 @@ const AdminCustomOrders = () => {
               </div>
             </div>
           </div>
-        </div>
+        </AdminDialog>
       )}
     </div>
   );

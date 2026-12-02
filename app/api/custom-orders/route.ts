@@ -1,8 +1,11 @@
 import { logger } from '@/lib/logger';
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
+import { sendInquiryAlert } from '@/services/notification';
 import { connectDB } from '@/lib/db';
 import CustomOrder from '@/models/CustomOrder';
 import { getUserFromRequest } from '@/lib/auth';
+
+export const maxDuration = 30;
 
 // GET /api/custom-orders - Get all custom orders (admin only)
 export async function GET(request: NextRequest) {
@@ -89,6 +92,27 @@ export async function POST(request: NextRequest) {
 
     const customOrder = new CustomOrder(data);
     await customOrder.save();
+
+    after(async () => {
+      await sendInquiryAlert({
+        kind: 'custom-order',
+        id: String(customOrder._id),
+        name: customOrder.name,
+        phone: customOrder.phone,
+        email: customOrder.email,
+        category: 'Custom order',
+        message: customOrder.requirements,
+        details: {
+          Address: customOrder.address,
+          'Product type': customOrder.productType,
+          Dimensions: customOrder.dimensions
+            ? [['width', customOrder.dimensions.width], ['height', customOrder.dimensions.height], ['depth', customOrder.dimensions.depth]].filter(([, value]) => value).map(([key, value]) => `${key}: ${value}`).join(', ')
+            : undefined,
+          Colour: customOrder.color || undefined,
+          Budget: customOrder.budget || undefined,
+        },
+      });
+    });
 
     return NextResponse.json({
       success: true,

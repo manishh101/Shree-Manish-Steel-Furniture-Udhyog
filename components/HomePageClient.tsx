@@ -3,12 +3,13 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import { ArrowRightIcon, ArrowUpRightIcon, ShieldCheckIcon, SwatchIcon, TruckIcon, ChatBubbleLeftRightIcon, PencilSquareIcon, WrenchScrewdriverIcon, BuildingOffice2Icon, CheckBadgeIcon, MapPinIcon, PhoneIcon, EnvelopeIcon, ClockIcon } from '@heroicons/react/24/outline';
+import styles from './home.module.css';
 
-import ScrollAnimator from '@/components/ScrollAnimator';
 import CleanTopProductsSection from '@/components/CleanTopProductsSection';
 import CleanMostSellingSection from '@/components/CleanMostSellingSection';
-import OptimizedImage from '@/components/common/OptimizedImage';
+import CatalogueSection from '@/components/CatalogueSection';
+import DealerSection from '@/components/DealerSection';
 import EnhancedOptimizedImage from '@/components/common/EnhancedOptimizedImage';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { servicesAPI, Service, homepageAPI, HomepageData } from '@/services/api';
@@ -79,7 +80,6 @@ export default function HomePageClient({
   initialTopProducts,
   initialMostSellingProducts
 }: HomePageClientProps) {
-  const router = useRouter();
   const { settings } = useSiteSettings();
 
   const [categories, setCategories] = useState<Category[]>(initialCategories || []);
@@ -205,516 +205,96 @@ export default function HomePageClient({
 
 
 
-  const handleCategoryClick = (categoryId: string) => {
-    router.push(`/products?category=${categoryId}`);
+  const heroImage = homepageContent.heroImage?.trim();
+  const heroImageSrc = !heroImage || heroImage === '/images/home-page-1.png'
+    ? '/images/dealer-almirah-room.webp' : heroImage;
+  const benefitItems = [
+    { icon: ShieldCheckIcon, title: 'Premium quality', description: 'Furniture built for everyday use.' },
+    { icon: SwatchIcon, title: 'Considered design', description: 'Practical storage. Refined finishes.' },
+    { icon: TruckIcon, title: 'Delivery & installation', description: 'Support from our door to yours.' },
+    { icon: ChatBubbleLeftRightIcon, title: 'A direct conversation', description: 'Help choosing the right furniture.' },
+  ];
+  const serviceIcon = (title: string) => {
+    if (/deliver/i.test(title)) return TruckIcon;
+    if (/install|maint|repair/i.test(title)) return WrenchScrewdriverIcon;
+    if (/office|bulk/i.test(title)) return BuildingOffice2Icon;
+    if (/consult|support/i.test(title)) return ChatBubbleLeftRightIcon;
+    if (/coat|finish/i.test(title)) return SwatchIcon;
+    return PencilSquareIcon;
   };
+  const trustItems = homepageContent.whyChooseUsItems?.length ? homepageContent.whyChooseUsItems : defaultHomepageContent.whyChooseUsItems || [];
 
   return (
-    <div>
-      {/* Hero Section with Enhanced SEO Content (Req 2.3, 2.4, 6.5, 7.1) */}
-      <section className="min-h-[85vh] flex items-center justify-center bg-background py-8">
-        <div className="content-container">
-          <div className="flex flex-col md:flex-row items-center gap-8 md:gap-10">
-            {/* Left Content - Enhanced with dual keywords and service areas */}
-            <div className="md:w-[48%] lg:w-[45%] mb-10 md:mb-0 animate-fadeIn">
-              {/* Premium Typography for Shree Manish Steel Furniture Udhyog */}
-              <div className="text-center md:text-left">
-                <p className="text-xs md:text-sm text-primary/80 font-medium tracking-widest uppercase mb-2 animate-fadeIn">
-                  {homepageContent.heroSubtitle || 'Furniture Udhyog'}
-                </p>
-                <h1 className="text-3xl md:text-4xl lg:text-5xl xl:text-6xl font-bold text-primary leading-tight animate-slideInLeft" style={{ fontFamily: 'Playfair Display, serif' }}>
-                  {homepageContent.heroTitle || 'Shree Manish Steel'}
-                </h1>
-                
-              </div>
-
-              <div className="flex flex-wrap justify-center md:justify-start gap-3 mt-6 md:mt-8 animate-slideInLeft" style={{ animationDelay: '0.3s' }}>
-                <Link
-                  href={homepageContent.heroButtonLink || '/products'}
-                  className="bg-primary text-white font-semibold px-6 py-2.5 md:px-8 md:py-3 rounded-lg hover:bg-primary/90 transition-all duration-300 shadow-md hover:shadow-lg text-sm md:text-base"
-                  style={{ minWidth: '140px', textAlign: 'center' }}
-                >
-                  {homepageContent.heroButtonText || 'View Products'}
-                </Link>
-                <Link
-                  href={homepageContent.heroSecondaryButtonLink || '/contact'}
-                  className="bg-white text-primary font-semibold px-6 py-2.5 md:px-8 md:py-3 rounded-lg border-2 border-primary hover:bg-primary/5 transition-all duration-300 shadow-sm text-sm md:text-base"
-                  style={{ minWidth: '140px', textAlign: 'center' }}
-                >
-                  {homepageContent.heroSecondaryButtonText || 'Contact Us'}
-                </Link>
-              </div>
-              
-
+    <div className={styles.home}>
+      <section className={styles.hero} aria-labelledby="home-heading">
+        <div className={`${styles.container} ${styles.heroGrid}`}>
+          <div className={styles.heroCopy}>
+            <p className={styles.eyebrow}>{homepageContent.heroSubtitle || 'Furniture Udhyog'}</p>
+            <h1 id="home-heading" className="site-home-title">{homepageContent.heroTitle || 'Shree Manish Steel'}</h1>
+            <div className={styles.actions}>
+              <Link href={homepageContent.heroButtonLink || '/products'} className={styles.primaryButton}>{homepageContent.heroButtonText || 'View Products'}<ArrowRightIcon aria-hidden="true" /></Link>
+              <Link href={homepageContent.heroSecondaryButtonLink || '/contact'} className={styles.secondaryButton}>{homepageContent.heroSecondaryButtonText || 'Contact Us'}</Link>
             </div>
-
-
-            {/* Right Image */}
-            <div className="w-full md:w-[52%] lg:w-[55%] animate-fadeIn mt-8 md:mt-0" style={{ animationDelay: '0.4s' }}>
-              <div className="relative w-full h-[350px] sm:h-[400px] md:h-[450px] lg:h-[500px] rounded-2xl overflow-hidden shadow-2xl bg-gray-100">
-                <Image
-                  key={imageKey}
-                  src={(homepageContent.heroImage && homepageContent.heroImage.trim() !== '') ? homepageContent.heroImage : '/images/home-page-1.png'}
-                  alt="Manish Steel Furniture Collection - Best Steel Furniture Shop Biratnagar Nepal"
-                  fill
-                  priority
-                  fetchPriority="high"
-                  quality={90}
-                  className="object-cover transition-opacity duration-700"
-                  sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 800px"
-                  onError={(e) => {
-                    const target = e.target as HTMLImageElement;
-                    if (!target.src.includes('home-page-1.png')) {
-                      target.src = '/images/home-page-1.png';
-                    }
-                  }}
-                />
-                {/* Decorative Elements */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
-
-                <div className="absolute -bottom-2 -right-2 md:-bottom-4 md:-right-4 bg-accent w-16 h-16 md:w-24 md:h-24 rounded-full flex items-center justify-center text-primary font-bold text-xs md:text-lg z-10 shadow-lg animate-bounce-slow">
-                  New<br />Designs
-                </div>
-              </div>
+            <Link href="/catalogue" className={styles.quietLink}>Explore the catalogue <ArrowUpRightIcon aria-hidden="true" /></Link>
+          </div>
+          <div className={styles.heroVisual}>
+            <div className={styles.heroImage}>
+              <Image key={imageKey} src={heroImageSrc} alt="Manish Steel furniture, designed for everyday living" fill priority quality={90} sizes="(max-width: 760px) calc(100vw - 48px), (max-width: 1100px) 60vw, 720px" className={styles.coverImage} onError={(e) => { const image = e.target as HTMLImageElement; if (!image.src.includes('dealer-almirah-room')) image.src = '/images/dealer-almirah-room.webp'; }} />
             </div>
+            <div className={styles.imageCaption}><span>MANISH STEEL</span><span>Made for everyday living.</span></div>
           </div>
         </div>
       </section>
 
-      {/* Features Section */}
-      {homepageContent.featuresEnabled !== false && (
-        <section className="py-12 md:py-16 bg-primary text-white">
-          <div className="content-container">
-            <ScrollAnimator animation="fadeUp">
-              <div className="text-center mb-10 md:mb-12">
-                <h4 className="text-xs md:text-sm font-medium tracking-widest uppercase text-white/70 mb-2">Our Promise</h4>
-                <h2 className="text-xl md:text-2xl lg:text-3xl font-bold">{homepageContent.featuresTitle || 'Why Choose Us?'}</h2>
-              </div>
-            </ScrollAnimator>
+      {homepageContent.featuresEnabled !== false && <section className={styles.benefits} aria-label={homepageContent.featuresTitle || 'Why choose Manish Steel'}>
+        <div className={`${styles.container} ${styles.benefitGrid}`}>{benefitItems.map(({ icon: Icon, title, description }) => <div className={styles.benefit} key={title}><Icon aria-hidden="true" /><div><h2>{title}</h2><p>{description}</p></div></div>)}</div>
+      </section>}
 
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6 lg:gap-8">
-              {[
-                { icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z', title: 'Premium Quality', desc: '100% Premium Quality Products.' },
-                { icon: 'M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01', title: 'Modern Design', desc: 'Contemporary and stylish designs.' },
-                { icon: 'M13 10V3L4 14h7v7l9-11h-7z', title: 'Fast Delivery', desc: 'Quick delivery across Nepal.' },
-                { icon: 'M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192L5.636 18.364M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z', title: 'Customer Support', desc: 'Response, Service & Support.' }
-              ].map((feature, index) => (
-                <div key={index} className="bg-white/10 p-4 md:p-6 rounded-lg backdrop-blur-sm h-full flex flex-col items-center text-center" style={{ animationDelay: `${0.1 + (index * 0.1)}s` }}>
-                  <div className="w-12 h-12 md:w-14 md:h-14 bg-accent rounded-full flex items-center justify-center mb-3 md:mb-4 flex-shrink-0">
-                    <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 md:h-7 md:w-7 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={feature.icon} />
-                    </svg>
-                  </div>
-                  <h3 className="text-base md:text-lg font-semibold mb-1.5 flex-shrink-0">{feature.title}</h3>
-                  <p className="text-xs md:text-sm text-white/80 leading-relaxed">{feature.desc}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Category Display Section */}
-      <section className="py-12 md:py-16 bg-white">
-        <div className="content-container">
-          <div className="text-center mb-8 md:mb-10">
-            <h4 className="text-xs md:text-sm font-medium tracking-widest uppercase text-gray-500 mb-2">Explore Categories</h4>
-            <h2 className="text-xl md:text-2xl lg:text-3xl font-bold text-primary animate-fadeIn">
-              Browse Our Collections
-            </h2>
-          </div>
-
-          {/* Mobile Scroll Indicator */}
-          <div className="md:hidden text-center mb-4">
-            <p className="text-sm text-gray-500 flex items-center justify-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16l-4-4m0 0l4-4m-4 4h18" />
-              </svg>
-              Swipe to see more
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
-              </svg>
-            </p>
-          </div>
-
-          {/* Categories Grid */}
-          {loading ? (
-            <div className="flex md:grid overflow-x-auto md:overflow-x-visible gap-2 md:grid-cols-2 lg:grid-cols-3 snap-x snap-mandatory md:snap-none pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
-              {[1, 2, 3].map((index) => (
-                <div key={index} className="bg-white rounded-lg shadow-md overflow-hidden flex-shrink-0 w-[85vw] md:w-auto snap-center">
-                  {/* Matches real card aspect-ratio 1/1 to prevent CLS */}
-                  <div className="w-full bg-gray-200 animate-pulse" style={{ aspectRatio: '1/1' }}></div>
-                  <div className="p-6">
-                    <div className="bg-gray-200 h-6 rounded mb-2 animate-pulse"></div>
-                    <div className="bg-gray-200 h-4 rounded mb-4 w-3/4 animate-pulse"></div>
-                    <div className="bg-gray-200 h-8 rounded w-1/3 animate-pulse"></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="flex md:grid overflow-x-auto md:overflow-x-visible gap-2 md:grid-cols-2 lg:grid-cols-3 snap-x snap-mandatory md:snap-none pb-4 md:pb-0 -mx-4 px-4 md:mx-0 md:px-0">
-              {categories.map((category, index) => {
-                const categoryId = category._id || category.id || '';
-                const thumbnailUrl = categoryThumbnails[categoryId];
-                // Use local furniture image instead of placehold.co to avoid flower/external images
-                const fallbackImages = ['/images/furniture-1.jpg', '/images/furniture-2.jpg'];
-                const fallbackUrl = fallbackImages[index % fallbackImages.length];
-
-                return (
-                  <div
-                    key={categoryId}
-                    className="bg-white rounded-lg shadow-md overflow-hidden transition-all duration-300 hover:shadow-xl animate-fadeInUp group flex-shrink-0 w-[85vw] md:w-auto snap-center"
-                    style={{ animationDelay: `${0.1 + (index * 0.1)}s` }}
-                  >
-                    <div className="img-container-square layout-stable bg-gray-100">
-                      <EnhancedOptimizedImage
-                        src={thumbnailUrl || fallbackUrl}
-                        alt={`${category.name} Products`}
-                        size="medium"
-                        category={category.name}
-                        className="transition-transform duration-500 group-hover:scale-105"
-                        priority={index < 3}
-                        showFallbackIndicator={false}
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-primary/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end justify-center pb-4 z-20">
-                        <button
-                          onClick={() => handleCategoryClick(categoryId)}
-                          className="bg-primary text-white px-6 py-2 rounded-full font-medium transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300"
-                        >
-                          Browse Products
-                        </button>
-                      </div>
-                    </div>
-                    <div className="p-4 md:p-6">
-                      <h3 className="text-lg md:text-xl font-bold text-primary mb-2">{category.name}</h3>
-                      <p className="text-gray-600 text-sm mb-3 line-clamp-2">
-                        {category.description || `Quality ${category.name?.toLowerCase()} made with precision and care for your needs.`}
-                      </p>
-                      <button
-                        onClick={() => handleCategoryClick(categoryId)}
-                        className="text-primary font-medium hover:text-primary/80 flex items-center group text-sm"
-                      >
-                        View Collection
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5 ml-1 transform transition-transform group-hover:translate-x-1" viewBox="0 0 20 20" fill="currentColor">
-                          <path fillRule="evenodd" d="M12.293 5.293a1 1 0 011.414 0l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-2.293-2.293a1 1 0 010-1.414z" clipRule="evenodd" />
-                        </svg>
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="flex justify-center mt-8 md:mt-10">
-            <Link
-              href="/products"
-              className="bg-primary text-white px-6 py-2.5 md:px-8 md:py-3 rounded-md hover:bg-primary/80 transition-all transform hover:scale-105 inline-flex items-center gap-2 text-sm md:text-base font-medium"
-            >
-              View All Products
-              <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 md:h-5 md:w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-              </svg>
-            </Link>
+      <section className={`${styles.section} ${styles.collections}`} aria-labelledby="collections-heading">
+        <div className={styles.container}>
+          <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>FIND YOUR FIT</p><h2 id="collections-heading">Browse our collections</h2></div><Link href="/products" className={styles.textLink}>Explore all furniture <ArrowRightIcon aria-hidden="true" /></Link></div>
+          <div className={styles.categoryGrid}>
+            {loading ? Array.from({length: 8}, (_, i) => <div className={styles.categorySkeleton} key={i} aria-hidden="true" />) : categories.map((category, index) => {
+              const id = category._id || category.id || '';
+              return <Link href={`/products?category=${encodeURIComponent(id)}`} key={id} aria-label={category.name} className={styles.categoryCard}>
+                <div className={styles.categoryImage}><EnhancedOptimizedImage src={categoryThumbnails[id] || category.image || '/images/dealer-almirah-room.webp'} alt={category.name} aspectRatio="auto" style={{ aspectRatio: '4 / 3' }} className="w-full h-full" priority={false} /></div>
+                <div className={styles.categoryCopy}><h3>{category.name}</h3><ArrowUpRightIcon aria-hidden="true" /></div>
+              </Link>;
+            })}
+            {!loading && <Link href="/custom-order" className={styles.customCard}><PencilSquareIcon aria-hidden="true" /><span>MADE FOR YOUR SPACE</span><h3>Something<br />more personal.</h3><p>Let’s talk about furniture made to your requirements.</p><span className={styles.customLink}>Explore custom orders <ArrowRightIcon aria-hidden="true" /></span></Link>}
           </div>
         </div>
       </section>
 
-      {/* Our Top Products Section */}
-      <CleanTopProductsSection initialProducts={initialTopProducts} />
+      <div className={styles.productBand}><CleanTopProductsSection initialProducts={initialTopProducts} limit={4} /></div>
+      <div className={`${styles.container} ${styles.catalogueBand}`}><CatalogueSection /></div>
+      <div className={`${styles.productBand} ${styles.softBand}`}><CleanMostSellingSection initialProducts={initialMostSellingProducts} limit={4} /></div>
 
-      {/* Most Selling Products Section */}
-      <CleanMostSellingSection initialProducts={initialMostSellingProducts} />
+      {homepageContent.servicesEnabled !== false && <section className={styles.section} aria-labelledby="services-heading"><div className={styles.container}>
+        <div className={styles.centerHeading}><p className={styles.eyebrow}>FROM AN IDEA TO YOUR SPACE</p><h2 id="services-heading">{homepageContent.servicesTitle || 'Our Services'}</h2><p>{homepageContent.servicesSubtitle || 'Furniture solutions, with support at every step.'}</p></div>
+        <div className={styles.serviceGrid}>{servicesLoading ? <p role="status">Loading services…</p> : services.length ? services.map(service => { const Icon = serviceIcon(service.title); return <article className={styles.serviceCard} key={service._id}><Icon aria-hidden="true" /><h3>{service.title}</h3><p>{service.description}</p></article>; }) : <p>Contact us to discuss your furniture needs.</p>}</div>
+      </div></section>}
 
-      {/* Google Reviews Section */}
-      <section className="py-16 bg-gray-50/50 border-t border-b border-gray-100">
-        <div className="content-container text-center max-w-3xl mx-auto px-6">
-          <div className="flex justify-center items-center gap-1 mb-3.5">
-            <span className="text-yellow-400 text-2xl">★</span>
-            <span className="text-yellow-400 text-2xl">★</span>
-            <span className="text-yellow-400 text-2xl">★</span>
-            <span className="text-yellow-400 text-2xl">★</span>
-            <span className="text-yellow-400 text-2xl">★</span>
-          </div>
-          <h2 className="text-xl md:text-2xl lg:text-3xl font-extrabold text-gray-900 mb-3.5">
-            हाम्रा ग्राहकहरूको वास्तविक प्रतिक्रिया हेर्नुहोस्
-          </h2>
-          <p className="text-gray-600 text-sm md:text-base mb-6 leading-relaxed max-w-2xl mx-auto">
-            हामी गुणस्तरीय स्टील फर्निचर निर्माण र सेवामा प्रतिबद्ध छौं। हाम्रो गुगल बिजनेस प्रोफाइल (Google Business Profile) मा ग्राहकहरूले दिनुभएको वास्तविक समीक्षाहरू पढ्न वा आफ्नो समीक्षा लेख्न तलको बटनमा क्लिक गर्नुहोस्।
-          </p>
-          <a
-            href="https://www.google.com/maps/place/Shree+Manish+Steel+Furniture+Udhyog+Pvt.+Ltd./@26.49980678332793,87.27763091503517,17z/data=!3m1!4b1!4m6!3m5!1s0x39ef7395d46084a5:0xc709a12df1274cc8!8m2!3d26.49980678332793!4d87.27763091503517!16s%2Fg%2F11y3k8y8y8"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2.5 bg-white hover:bg-gray-50 text-gray-800 font-semibold px-6 py-3 rounded-lg border border-gray-300 shadow-sm transition-all hover:scale-102"
-          >
-            <svg className="w-5 h-5 flex-shrink-0" viewBox="0 0 24 24">
-              <path
-                fill="#4285F4"
-                d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-              />
-              <path
-                fill="#34A853"
-                d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-              />
-              <path
-                fill="#FBBC05"
-                d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-              />
-              <path
-                fill="#EA4335"
-                d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-              />
-            </svg>
-            गुगल समीक्षाहरू हेर्नुहोस् (Google Reviews)
-          </a>
-        </div>
-      </section>
+      {homepageContent.whyChooseUsEnabled !== false && <section className={styles.storySection} aria-labelledby="home-story-heading"><div className={`${styles.container} ${styles.storyGrid}`}>
+        <div className={styles.storyImage}><Image src="/images/workshop-assembly.webp" alt="Illustration of the care involved in assembling steel furniture" fill sizes="(max-width: 760px) calc(100vw - 48px), 530px" className={styles.coverImage} /><span>Craftsmanship, illustrated</span></div>
+        <div><p className={styles.eyebrow}>ROOTED IN CRAFTSMANSHIP</p><h2 id="home-story-heading">{homepageContent.whyChooseUsTitle || 'Furniture made with care.'}</h2><p className={styles.storyDescription}>{homepageContent.whyChooseUsDescription || 'Get to know the people and the care behind Manish Steel furniture.'}</p><div className={styles.trustList}>{trustItems.map((item, index) => { const Icon = [ShieldCheckIcon, TruckIcon, CheckBadgeIcon][index % 3]; return <div key={item.title}><Icon aria-hidden="true" /><div><h3>{item.title}</h3><p>{item.description}</p></div></div>; })}</div><Link href="/about" className={styles.textLink}>Discover our story <ArrowRightIcon aria-hidden="true" /></Link></div>
+      </div></section>}
 
-      {/* Call to Action */}
-      {homepageContent.ctaEnabled !== false && (
-        <section className="py-16 bg-primary text-white">
-          <div className="content-container text-center">
-            <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold mb-6 animate-fadeIn">{homepageContent.ctaTitle || 'Ready to Transform Your Space?'}</h2>
-            <p className="text-base md:text-lg lg:text-xl mb-8 animate-fadeIn" style={{ animationDelay: '0.2s' }}>
-              {homepageContent.ctaDescription || 'Contact us today to discuss your furniture needs or visit our showroom to see our products in person.'}
-            </p>
-            <div className="flex flex-wrap justify-center gap-4 animate-fadeIn" style={{ animationDelay: '0.4s' }}>
-              <Link
-                href={homepageContent.ctaButtonLink || '/contact'}
-                className="bg-white text-primary font-bold px-8 py-3 rounded-md hover:bg-white/90 transition-all hover:scale-105"
-                style={{ minWidth: '140px', textAlign: 'center' }}
-              >
-                {homepageContent.ctaButtonText || 'Contact Us'}
-              </Link>
-              <Link
-                href={homepageContent.ctaSecondaryButtonLink || '/custom-order'}
-                className="bg-accent text-primary font-bold px-8 py-3 rounded-md hover:bg-accent/80 transition-all hover:scale-105"
-                style={{ minWidth: '140px', textAlign: 'center' }}
-              >
-                {homepageContent.ctaSecondaryButtonText || 'Request Custom Order'}
-              </Link>
-            </div>
-          </div>
-        </section>
-      )}
+      {homepageContent.testimonialsEnabled !== false && <section className={styles.reviewSection} aria-labelledby="reviews-heading"><div className={styles.narrowContainer}><p className={styles.eyebrow}>IN OUR CUSTOMERS’ WORDS</p><h2 id="reviews-heading">हाम्रा ग्राहकहरूको अनुभव</h2><p>हाम्रो फर्निचर र सेवाबारे ग्राहकहरूको वास्तविक अनुभव Google मा पढ्नुहोस्।</p><a className={styles.secondaryButton} href="https://www.google.com/maps/place/Shree+Manish+Steel+Furniture+Udhyog+Pvt.+Ltd./@26.49980678332793,87.27763091503517,17z/data=!3m1!4b1!4m6!3m5!1s0x39ef7395d46084a5:0xc709a12df1274cc8!8m2!3d26.49980678332793!4d87.27763091503517!16s%2Fg%2F11y3k8y8y8" target="_blank" rel="noopener noreferrer">Read our Google reviews <ArrowUpRightIcon aria-hidden="true" /></a></div></section>}
 
-      {/* Our Services Section */}
-      {homepageContent.servicesEnabled !== false && (
-        <section className="py-16 bg-white">
-          <div className="content-container">
-            <div className="text-center mb-12">
-              <h2 className="text-2xl md:text-3xl lg:text-4xl font-bold text-primary mb-4">{homepageContent.servicesTitle || 'Our Services'}</h2>
-              <p className="text-base md:text-lg lg:text-xl text-gray-600 max-w-2xl mx-auto">
-                {homepageContent.servicesSubtitle || 'Comprehensive furniture solutions tailored to your needs'}
-              </p>
-            </div>
+      <div className={styles.dealerBand}><div className={styles.container}><DealerSection /></div></div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-              {servicesLoading ? (
-                <div className="col-span-full text-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
-                  <p className="mt-2 text-gray-500">Loading services...</p>
-                </div>
-              ) : services.length > 0 ? (
-                services.map((service) => (
-                  <div key={service._id} className="bg-gray-50 p-6 rounded-lg hover:shadow-lg transition-shadow">
-                    <div className="w-12 h-12 bg-primary bg-opacity-10 rounded-lg flex items-center justify-center mb-4">
-                      <span className="text-2xl text-primary">{service.icon}</span>
-                    </div>
-                    <h3 className="text-xl font-semibold text-gray-900 mb-3">{service.title}</h3>
-                    <p className="text-gray-600">{service.description}</p>
-                  </div>
-                ))
-              ) : (
-                <p className="col-span-full text-center text-gray-500">No services available</p>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
+      <section className={`${styles.section} ${styles.deliverySection}`} aria-labelledby="delivery-heading"><div className={styles.container}>
+        <div className={styles.centerHeading}><p className={styles.eyebrow}>CLOSER TO HOME</p><h2 id="delivery-heading">Delivery across Eastern Nepal</h2><p>From our Biratnagar base to homes and workplaces across the region.</p></div>
+        <div className={styles.areaGrid}>{[{name:'Biratnagar',label:'Our home base'},{name:'Dharan',label:'Free delivery'},{name:'Itahari',label:'Free delivery'},{name:'Damak',label:'Delivery available'},{name:'Birtamod',label:'Delivery available'},{name:'Morang District',label:'Delivery available'},{name:'Sunsari District',label:'Delivery available'}].map(area => <div className={styles.area} key={area.name}><MapPinIcon aria-hidden="true" /><div><h3>{area.name}</h3><p>{area.label}</p></div></div>)}</div><p className={`${styles.deliveryNote} site-caption`}>Delivery charges may apply for remote areas. <Link href="/contact">Contact us for details.</Link></p>
+      </div></section>
 
-      {/* Why Choose Us - Simplified */}
-      {homepageContent.whyChooseUsEnabled !== false && (
-        <section className="py-16 bg-gray-50">
-          <div className="content-container">
-            <div className="max-w-4xl mx-auto text-center">
-              <h2 className="text-2xl md:text-3xl font-bold text-primary mb-6">
-                {homepageContent.whyChooseUsTitle || "Nepal's Leading Steel Furniture Manufacturer"}
-              </h2>
+      {homepageContent.locationEnabled !== false && <section className={`${styles.section} ${styles.locationSection}`} aria-labelledby="showroom-heading"><div className={styles.container}>
+        <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>COME SEE FOR YOURSELF</p><h2 id="showroom-heading">{homepageContent.locationTitle || 'Visit Our Showroom'}</h2><p>{homepageContent.locationSubtitle || 'Explore the collection in person at our Biratnagar showroom.'}</p></div></div>
+        <div className={styles.locationGrid}><div className={styles.contactCard}><h3>A warm welcome awaits.</h3><div className={styles.contactItem}><MapPinIcon aria-hidden="true" /><p>{settings.address}</p></div><div className={styles.contactItem}><PhoneIcon aria-hidden="true" /><div>{(settings.phones || [settings.phone]).map((phone: string, index: number) => <a key={`${phone}-${index}`} href={`tel:${phone.replace(/[^+\d]/g, '')}`}>{phone}</a>)}</div></div><div className={styles.contactItem}><EnvelopeIcon aria-hidden="true" /><a href={`mailto:${settings.email}`}>{settings.email}</a></div><div className={styles.contactItem}><ClockIcon aria-hidden="true" /><div>{settings.businessHours.split('\n').map((line: string, i: number) => <p key={i}>{line}</p>)}</div></div><Link href="/contact" className={styles.primaryButton}>Plan your visit <ArrowRightIcon aria-hidden="true" /></Link></div><div className={styles.map}><iframe src={settings.mapUrl} width="100%" height="100%" style={{border:0}} allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade" title="Shree Manish Steel Furniture Location" /></div></div>
+      </div></section>}
 
-              <p className="text-base md:text-lg text-gray-600 mb-12 max-w-2xl mx-auto">
-                {homepageContent.whyChooseUsDescription || 'Trusted by thousands of customers across Nepal for premium quality steel furniture at affordable prices.'}
-              </p>
-
-              <div className="grid md:grid-cols-3 gap-2">
-                {(homepageContent.whyChooseUsItems && homepageContent.whyChooseUsItems.length > 0) ? (
-                  homepageContent.whyChooseUsItems.map((item, index) => (
-                    <div key={index} className="bg-white p-6 rounded-lg shadow-sm">
-                      <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <span className="text-primary text-2xl">{item.icon || '✓'}</span>
-                      </div>
-                      <h3 className="text-lg font-semibold mb-2">{item.title}</h3>
-                      <p className="text-gray-600 text-sm">{item.description}</p>
-                    </div>
-                  ))
-                ) : (
-                  <>
-                    <div className="bg-white p-6 rounded-lg shadow-sm">
-                      <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <span className="text-primary text-2xl">🏆</span>
-                      </div>
-                      <h3 className="text-lg font-semibold mb-2">15+ Years Experience</h3>
-                      <p className="text-gray-600 text-sm">Trusted manufacturing expertise</p>
-                    </div>
-
-                    <div className="bg-white p-6 rounded-lg shadow-sm">
-                      <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <span className="text-primary text-2xl">🚚</span>
-                      </div>
-                      <h3 className="text-lg font-semibold mb-2">Fast Delivery</h3>
-                      <p className="text-gray-600 text-sm">Across Biratnagar, Dharan, Itahari & nearby places</p>
-                    </div>
-
-                    <div className="bg-white p-6 rounded-lg shadow-sm">
-                      <div className="w-12 h-12 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <span className="text-primary text-2xl">💎</span>
-                      </div>
-                      <h3 className="text-lg font-semibold mb-2">Premium Quality</h3>
-                      <p className="text-gray-600 text-sm">5-year warranty & free installation</p>
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* Service Area Section (Req 6.5) */}
-      <section className="py-10 bg-white border-t border-gray-100">
-        <div className="content-container">
-          <div className="text-center mb-6">
-            <h2 className="text-xl md:text-2xl font-bold text-primary">
-              Free Delivery Across Province 1, Nepal
-            </h2>
-            <p className="text-gray-600 mt-2 text-sm md:text-base max-w-2xl mx-auto">
-              We deliver quality steel furniture directly to your home or office in Biratnagar and nearby cities — with free installation included.
-            </p>
-          </div>
-          <div className="flex flex-wrap justify-center gap-3 md:gap-4">
-            {[
-              { name: 'Biratnagar', label: 'Primary', labelClass: 'bg-primary text-white' },
-              { name: 'Dharan', label: 'Free Delivery', labelClass: 'bg-green-600 text-white' },
-              { name: 'Itahari', label: 'Free Delivery', labelClass: 'bg-green-600 text-white' },
-              { name: 'Damak', label: 'Available', labelClass: 'bg-blue-600 text-white' },
-              { name: 'Birtamod', label: 'Available', labelClass: 'bg-blue-600 text-white' },
-              { name: 'Morang District', label: 'Available', labelClass: 'bg-blue-600 text-white' },
-              { name: 'Sunsari District', label: 'Available', labelClass: 'bg-blue-600 text-white' },
-            ].map((area) => (
-              <div key={area.name} className="flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-lg px-4 py-2 shadow-sm">
-                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 text-primary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                </svg>
-                <span className="font-medium text-gray-800 text-sm">{area.name}</span>
-                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${area.labelClass}`}>{area.label}</span>
-              </div>
-            ))}
-          </div>
-          <p className="text-center text-gray-500 text-xs mt-4">
-            * Delivery charges may apply for remote areas. Contact us for details.
-          </p>
-        </div>
-      </section>
-
-      {/* Our Location Section */}
-      {homepageContent.locationEnabled !== false && (
-        <section className="py-16 bg-white">
-          <div className="content-container">
-            <div className="text-center mb-12">
-              <h2 className="text-2xl md:text-3xl font-bold text-primary mb-4">{homepageContent.locationTitle || 'Visit Our Showroom'}</h2>
-              <p className="text-base md:text-lg text-gray-600 max-w-xl mx-auto">
-                {homepageContent.locationSubtitle || 'Experience our furniture collection in person at our Biratnagar showroom.'}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-2">
-              {/* Contact Information */}
-              <div className="bg-white p-6 rounded-lg shadow-sm">
-                <h3 className="text-xl font-semibold text-gray-900 mb-4">Contact Information</h3>
-                <div className="space-y-3">
-                  <div className="flex items-start">
-                    <span className="flex-shrink-0 w-5 h-5 bg-primary bg-opacity-10 rounded-full flex items-center justify-center text-primary mr-3 mt-0.5">•</span>
-                    <div>
-                      <span className="font-medium">Address: </span>
-                      <span className="text-gray-600">{settings.address}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-start">
-                    <span className="flex-shrink-0 w-5 h-5 bg-primary bg-opacity-10 rounded-full flex items-center justify-center text-primary mr-3 mt-0.5">•</span>
-                    <div>
-                      <span className="font-medium">Phone: </span>
-                      <span className="text-gray-600">
-                        {settings.phones && settings.phones.length > 0 ? (
-                          settings.phones.join(', ')
-                        ) : (
-                          settings.phone
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex items-start">
-                    <span className="flex-shrink-0 w-5 h-5 bg-primary bg-opacity-10 rounded-full flex items-center justify-center text-primary mr-3 mt-0.5">•</span>
-                    <div>
-                      <span className="font-medium">Email: </span>
-                      <span className="text-gray-600">{settings.email}</span>
-                    </div>
-                  </div>
-                  <div className="flex items-start">
-                    <span className="flex-shrink-0 w-5 h-5 bg-primary bg-opacity-10 rounded-full flex items-center justify-center text-primary mr-3 mt-0.5">•</span>
-                    <div>
-                      <span className="font-medium">Business Hours: </span>
-                      <div className="text-gray-600">
-                        {settings.businessHours.split('\n').map((line: string, i: number) => (
-                          <div key={i}>{line}</div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-6">
-                  <Link
-                    href="/contact"
-                    className="inline-flex items-center px-4 py-2 md:px-6 md:py-3 bg-primary text-white font-semibold rounded-lg hover:bg-primary/90 transition-colors text-sm md:text-base"
-                  >
-                    Get Directions
-                  </Link>
-                </div>
-              </div>
-
-              {/* Map Container */}
-              <div className="lg:col-span-2 rounded-lg overflow-hidden shadow-lg h-[400px]">
-                <iframe
-                  src={settings.mapUrl}
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  allowFullScreen
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  title="Shree Manish Steel Furniture Location"
-                  className="w-full h-full"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-
+      {homepageContent.ctaEnabled !== false && <section className={styles.ctaSection} aria-labelledby="home-cta-heading"><div className={`${styles.container} ${styles.ctaGrid}`}><div><p className={styles.eyebrow}>LET’S MAKE ROOM FOR SOMETHING GOOD</p><h2 id="home-cta-heading">{homepageContent.ctaTitle || 'Ready to transform your space?'}</h2><p>{homepageContent.ctaDescription || 'Tell us what you have in mind. We’ll help you find the right fit.'}</p></div><div className={styles.actions}><Link href={homepageContent.ctaButtonLink || '/contact'} className={styles.yellowButton}>{homepageContent.ctaButtonText || 'Contact Us'}<ArrowRightIcon aria-hidden="true" /></Link><Link href={homepageContent.ctaSecondaryButtonLink || '/custom-order'} className={styles.lightButton}>{homepageContent.ctaSecondaryButtonText || 'Request Custom Order'}</Link></div></div></section>}
     </div>
   );
 }

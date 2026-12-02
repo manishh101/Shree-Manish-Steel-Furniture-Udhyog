@@ -11,7 +11,7 @@ import './globals.css';
 
 const poppins = Poppins({
   subsets: ['latin'],
-  weight: ['400', '600', '700'], // Reduced from 4 to 3 weights for better performance
+  weight: ['400', '500', '600', '700'],
   variable: '--font-poppins',
   display: 'swap',
   preload: true,
@@ -510,14 +510,6 @@ export default function RootLayout({
         <link rel="dns-prefetch" href="https://res.cloudinary.com" />
         <link rel="preconnect" href="https://www.googletagmanager.com" />
         <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
-        
-        {/* Preload static hero image for faster LCP (Req 10.1, 10.2) */}
-        <link
-          rel="preload"
-          href="/images/home-page-1.png"
-          as="image"
-          fetchPriority="high"
-        />
         
         {/* JSON-LD Structured Data for SEO */}
         <script

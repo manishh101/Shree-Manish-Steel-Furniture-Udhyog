@@ -394,7 +394,7 @@ const HomepageSettings: React.FC = () => {
 
           {/* Help Text */}
           <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-            <h4 className="font-medium text-yellow-800 mb-2">💡 Pro Tips:</h4>
+            <h4 className="font-medium text-yellow-800 mb-2"> Pro Tips:</h4>
             <ul className="text-sm text-yellow-700 space-y-1">
               <li>• Use high-quality images that showcase your furniture clearly</li>
               <li>• Images with good lighting perform better</li>

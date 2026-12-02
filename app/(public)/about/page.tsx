@@ -4,6 +4,8 @@ import Image from 'next/image';
 import type { Metadata } from 'next';
 import { connectDB } from '@/lib/db';
 import About from '@/models/About';
+import WorkshopGallery from '@/components/WorkshopGallery';
+import { resolveWorkshopImages } from '@/lib/workshop';
 import { metadataGenerator } from '@/lib/seo/metadataGenerator';
 import { schemaGenerator } from '@/lib/seo/schemaGenerator';
 
@@ -56,7 +58,7 @@ const defaultContent = {
   heroTitle: "About Shree Manish Steel Furniture - Biratnagar's Trusted Manufacturer Since 2009",
   heroDescription: "Shree Manish Steel Furniture Industry is a leading manufacturer of high-quality steel and wooden furniture in Biratnagar, Nepal. Serving Province 1 for over 10 years with premium steel almirahs (daraj), powder coating services, office furniture, and custom solutions. Trusted by 1000+ customers across Biratnagar, Dharan, Itahari, and surrounding areas.",
   storyTitle: "Our Story - Building Trust in Province 1 Since 2009",
-  storyImage: "",
+  storyImage: "/images/dealer-almirah-room.webp",
   storyContent: [
     "Founded in 2009 in Biratnagar, Morang District, Shree Manish Steel Furniture Industry began with a simple mission: to create high-quality, affordable furniture for homes and businesses across Province 1, Nepal. What started as a small workshop on Dharan Road has grown into one of the most trusted furniture manufacturers in Eastern Nepal, serving customers in Biratnagar, Dharan, Itahari, Damak, and surrounding regions.",
     "Our journey has been defined by a commitment to craftsmanship, innovation, and customer satisfaction. Located in the heart of Biratnagar's industrial area, our manufacturing facility employs skilled local craftsmen who bring decades of combined experience in metalworking and furniture design. We take pride in our Nepali heritage and continue to support local communities through employment opportunities, skills training, and sustainable business practices.",
@@ -91,7 +93,7 @@ const defaultContent = {
   ],
   workshopTitle: "Our Manufacturing Workshop & Expert Team in Biratnagar",
   workshopDescription: "Take a glimpse into our production facility in Biratnagar and meet the skilled craftsmen behind our quality furniture. Our modern workshop combines traditional metalworking expertise with modern equipment to manufacture premium steel furniture for Province 1.",
-  workshopImages: [] as string[],
+  workshopImages: resolveWorkshopImages(),
   faqs: [
     {
       question: "Where is Shree Manish Steel Furniture located in Biratnagar?",
@@ -131,7 +133,10 @@ async function getAboutContent() {
         heroTitle: aboutData.heroTitle || defaultContent.heroTitle,
         heroDescription: aboutData.heroDescription || defaultContent.heroDescription,
         storyTitle: aboutData.storyTitle || defaultContent.storyTitle,
-        storyImage: aboutData.storyImage || defaultContent.storyImage,
+        // Replace the previous story photo while keeping future admin image changes.
+        storyImage: aboutData.storyImage === 'https://res.cloudinary.com/dwrrja8cz/image/upload/v1749582307/manish-steel/products/wcacu5rub54vp03og5ha.jpg'
+          ? defaultContent.storyImage
+          : aboutData.storyImage || defaultContent.storyImage,
         storyContent: aboutData.storyContent?.length ? aboutData.storyContent : defaultContent.storyContent,
         yearsExperience: aboutData.yearsExperience || defaultContent.yearsExperience,
         happyCustomers: aboutData.happyCustomers || defaultContent.happyCustomers,
@@ -140,7 +145,7 @@ async function getAboutContent() {
         coreValues: aboutData.coreValues?.length ? aboutData.coreValues : defaultContent.coreValues,
         workshopTitle: aboutData.workshopTitle || defaultContent.workshopTitle,
         workshopDescription: aboutData.workshopDescription || defaultContent.workshopDescription,
-        workshopImages: aboutData.workshopImages?.length ? aboutData.workshopImages : defaultContent.workshopImages,
+        workshopImages: resolveWorkshopImages(aboutData.workshopImages),
         faqs: aboutData.faqs?.length ? aboutData.faqs : defaultContent.faqs
       };
     }
@@ -253,16 +258,15 @@ export default async function AboutPage() {
       <section className="py-20 bg-white">
         <div className="container mx-auto px-8 md:px-16 lg:px-24">
           <div className="flex flex-col lg:flex-row items-center gap-16 md:gap-20">
-            <div className="lg:w-1/2">
+            <div className="w-full lg:w-1/2">
               <div className="relative">
-                <div className="absolute -inset-4 bg-gradient-to-r from-primary/20 to-accent/20 rounded-2xl transform rotate-3"></div>
                 {content.storyImage ? (
-                  <div className="relative rounded-xl shadow-2xl w-full h-96 transform -rotate-1 hover:rotate-0 transition-transform duration-500 overflow-hidden">
+                  <div className="relative rounded-xl shadow-lg w-full aspect-[4/3] overflow-hidden bg-stone-100">
                     <Image
                       src={content.storyImage}
-                      alt="Our Story"
+                      alt="Manish Steel almirah styled in a contemporary bedroom"
                       fill
-                      sizes="(max-width: 768px) 100vw, 50vw"
+                      sizes="(max-width: 1023px) calc(100vw - 64px), 50vw"
                       className="object-contain"
                       priority
                     />
@@ -381,36 +385,7 @@ export default async function AboutPage() {
         </section>
       )}
 
-      {/* Workshop Section */}
-      {content.workshopImages && content.workshopImages.length > 0 && (
-        <section className="py-20 bg-gradient-to-br from-gray-50 to-primary/5">
-          <div className="container mx-auto px-8 md:px-16 lg:px-24">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-4">{content.workshopTitle}</h2>
-              <p className="text-gray-600 max-w-2xl mx-auto">
-                {content.workshopDescription}
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              {content.workshopImages.filter(img => img).map((image, idx) => (
-                <div
-                  key={idx}
-                  className="relative w-full h-48 md:h-64 rounded-xl shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden"
-                >
-                  <Image
-                    src={image}
-                    alt={`Workshop ${idx + 1}`}
-                    fill
-                    sizes="(max-width: 768px) 50vw, 33vw"
-                    className="object-contain"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
+      <WorkshopGallery title={content.workshopTitle} description={content.workshopDescription} images={content.workshopImages} />
 
       {/* FAQ Section */}
       <section className="py-20 bg-gradient-to-br from-gray-50 to-primary/5">

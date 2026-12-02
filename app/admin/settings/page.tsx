@@ -1,5 +1,9 @@
 'use client';
 
+import AdminSectionNav from '@/components/admin/AdminSectionNav';
+import AdminPageLoading from '@/components/admin/AdminPageLoading';
+import AdminPageHeading from '@/components/admin/AdminPageHeading';
+
 import React, { useState, useEffect } from 'react';
 import { FaCog, FaLock, FaDatabase, FaPalette, FaSave, FaSpinner, FaCheck, FaExclamationTriangle } from 'react-icons/fa';
 import { toast } from 'react-toastify';
@@ -50,6 +54,7 @@ const AdminSettings = () => {
   const [exporting, setExporting] = useState(false);
   const [clearingCache, setClearingCache] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
 
   // Load settings on mount
   useEffect(() => {
@@ -61,11 +66,13 @@ const AdminSettings = () => {
   };
 
   const loadSettings = async () => {
+    setLoading(true);
+    setLoadError('');
     try {
       // Load from API
       const response = await fetch('/api/settings');
       const data = await response.json();
-      
+      if (!response.ok || !data.success || !data.settings) throw new Error('Could not load website settings.');
       if (data.success && data.settings) {
         setGeneralSettings({
           siteName: data.settings.businessName || 'Shree Manish Steel Furniture Udhyog',
@@ -77,10 +84,14 @@ const AdminSettings = () => {
       // Load appearance from localStorage
       const savedAppearance = localStorage.getItem('appearanceSettings');
       if (savedAppearance) {
-        setAppearanceSettings(JSON.parse(savedAppearance));
+        try {
+          const parsed = JSON.parse(savedAppearance);
+          if (/^#[0-9a-f]{6}$/i.test(parsed.primaryColor) && /^#[0-9a-f]{6}$/i.test(parsed.accentColor)) setAppearanceSettings(parsed);
+        } catch { /* Keep the default appearance when a stored preference is invalid. */ }
       }
     } catch (error) {
       console.error('Error loading settings:', error);
+      setLoadError('Could not load settings. Reload them before saving changes.');
     } finally {
       setLoading(false);
     }
@@ -270,33 +281,29 @@ const AdminSettings = () => {
   };
 
   if (loading) {
-    return (
-      <div className="container mx-auto px-4 py-8 flex items-center justify-center min-h-[400px]">
-        <FaSpinner className="animate-spin text-4xl text-primary" />
-      </div>
-    );
+    return <AdminPageLoading />;
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="admin-page">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-3">
-        <h1 className="text-xl sm:text-2xl font-bold text-primary flex items-center">
-          <FaCog className="mr-2" />
-          Settings
-        </h1>
+        <AdminPageHeading />
       </div>
+
+      {loadError && <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-700"><span>{loadError}</span><button className="font-medium underline" onClick={loadSettings}>Reload settings</button></div>}
+      <AdminSectionNav sections={[{ id: 'general', label: 'General' }, { id: 'security', label: 'Security' }, { id: 'appearance', label: 'Appearance' }, { id: 'maintenance', label: 'Maintenance' }]} />
 
       <div className="space-y-6">
         {/* General Settings */}
         <div className="bg-white rounded-lg shadow-md p-6">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-semibold flex items-center">
+          <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+            <h2 id="general" className="text-lg font-semibold flex items-center">
               <FaCog className="mr-2 text-gray-500" />
               General Settings
             </h2>
             <button
               onClick={handleSaveGeneral}
-              disabled={savingGeneral}
+              disabled={savingGeneral || !!loadError}
               className="bg-primary text-white px-4 py-2 rounded-md hover:bg-primary/90 transition-colors flex items-center gap-2 disabled:opacity-50"
             >
               {savingGeneral ? <FaSpinner className="animate-spin" /> : <FaSave />}
@@ -305,8 +312,8 @@ const AdminSettings = () => {
           </div>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Site Name</label>
-              <input
+              <label htmlFor="settings-field-1" className="block text-sm font-medium text-gray-700 mb-1">Site Name</label>
+              <input id="settings-field-1"
                 type="text"
                 className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
                 value={generalSettings.siteName}
@@ -314,8 +321,8 @@ const AdminSettings = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Site Description / Tagline</label>
-              <textarea
+              <label htmlFor="settings-field-2" className="block text-sm font-medium text-gray-700 mb-1">Site Description / Tagline</label>
+              <textarea id="settings-field-2"
                 className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
                 rows={2}
                 value={generalSettings.siteDescription}
@@ -323,8 +330,8 @@ const AdminSettings = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Products Per Page</label>
-              <select
+              <label htmlFor="settings-field-3" className="block text-sm font-medium text-gray-700 mb-1">Products Per Page</label>
+              <select id="settings-field-3"
                 className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
                 value={generalSettings.productsPerPage}
                 onChange={(e) => setGeneralSettings(prev => ({ ...prev, productsPerPage: e.target.value }))}
@@ -339,8 +346,8 @@ const AdminSettings = () => {
 
         {/* Security Settings */}
         <div className="bg-white rounded-lg shadow-md p-6">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-semibold flex items-center">
+          <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+            <h2 id="security" className="text-lg font-semibold flex items-center">
               <FaLock className="mr-2 text-gray-500" />
               Security Settings
             </h2>
@@ -355,8 +362,8 @@ const AdminSettings = () => {
           </div>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
-              <input
+              <label htmlFor="settings-field-4" className="block text-sm font-medium text-gray-700 mb-1">Current Password</label>
+              <input id="settings-field-4"
                 type="password"
                 className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
                 placeholder="Enter current password"
@@ -366,8 +373,8 @@ const AdminSettings = () => {
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
-                <input
+                <label htmlFor="settings-field-5" className="block text-sm font-medium text-gray-700 mb-1">New Password</label>
+                <input id="settings-field-5"
                   type="password"
                   className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
                   placeholder="Enter new password"
@@ -376,8 +383,8 @@ const AdminSettings = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
-                <input
+                <label htmlFor="settings-field-6" className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
+                <input id="settings-field-6"
                   type="password"
                   className="w-full border border-gray-300 rounded-md px-3 py-2 focus:ring-2 focus:ring-primary focus:border-primary"
                   placeholder="Confirm new password"
@@ -403,8 +410,8 @@ const AdminSettings = () => {
 
         {/* Appearance Settings */}
         <div className="bg-white rounded-lg shadow-md p-6">
-          <div className="flex justify-between items-center mb-4">
-            <h2 className="text-lg font-semibold flex items-center">
+          <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
+            <h2 id="appearance" className="text-lg font-semibold flex items-center">
               <FaPalette className="mr-2 text-gray-500" />
               Appearance
             </h2>
@@ -424,13 +431,13 @@ const AdminSettings = () => {
                 <input
                   type="color"
                   className="w-12 h-10 border border-gray-300 rounded-md cursor-pointer"
-                  value={appearanceSettings.primaryColor}
+                  aria-label="Primary color" value={appearanceSettings.primaryColor}
                   onChange={(e) => handleColorChange('primaryColor', e.target.value)}
                 />
                 <input
                   type="text"
                   className="w-32 border border-gray-300 rounded-md px-3 py-2 uppercase"
-                  value={appearanceSettings.primaryColor}
+                  aria-label="Primary color" value={appearanceSettings.primaryColor}
                   onChange={(e) => handleColorChange('primaryColor', e.target.value)}
                 />
                 <div 
@@ -445,13 +452,13 @@ const AdminSettings = () => {
                 <input
                   type="color"
                   className="w-12 h-10 border border-gray-300 rounded-md cursor-pointer"
-                  value={appearanceSettings.accentColor}
+                  aria-label="Accent color" value={appearanceSettings.accentColor}
                   onChange={(e) => handleColorChange('accentColor', e.target.value)}
                 />
                 <input
                   type="text"
                   className="w-32 border border-gray-300 rounded-md px-3 py-2 uppercase"
-                  value={appearanceSettings.accentColor}
+                  aria-label="Accent color" value={appearanceSettings.accentColor}
                   onChange={(e) => handleColorChange('accentColor', e.target.value)}
                 />
                 <div 
@@ -468,12 +475,12 @@ const AdminSettings = () => {
 
         {/* Database Settings */}
         <div className="bg-white rounded-lg shadow-md p-6">
-          <h2 className="text-lg font-semibold mb-4 flex items-center">
+          <h2 id="maintenance" className="text-lg font-semibold mb-4 flex items-center">
             <FaDatabase className="mr-2 text-gray-500" />
             Database & Backup
           </h2>
           <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+            <div className="flex flex-col items-start justify-between gap-4 p-4 bg-slate-50 rounded-lg sm:flex-row sm:items-center">
               <div>
                 <h3 className="font-medium">Export Data</h3>
                 <p className="text-sm text-gray-500">Download all products, categories, and inquiries as JSON</p>
@@ -487,7 +494,7 @@ const AdminSettings = () => {
                 {exporting ? 'Exporting...' : 'Export'}
               </button>
             </div>
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+            <div className="flex flex-col items-start justify-between gap-4 p-4 bg-slate-50 rounded-lg sm:flex-row sm:items-center">
               <div>
                 <h3 className="font-medium">Clear Cache</h3>
                 <p className="text-sm text-gray-500">Clear all cached data (you will remain logged in)</p>
@@ -501,7 +508,7 @@ const AdminSettings = () => {
                 {clearingCache ? 'Clearing...' : 'Clear'}
               </button>
             </div>
-            <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+            <div className="flex flex-col items-start justify-between gap-4 p-4 bg-slate-50 rounded-lg sm:flex-row sm:items-center">
               <div>
                 <h3 className="font-medium">Sync Product Names</h3>
                 <p className="text-sm text-gray-500">Update all products with current category/subcategory names</p>

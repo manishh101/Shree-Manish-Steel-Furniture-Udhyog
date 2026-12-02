@@ -127,7 +127,7 @@ export default async function BlogDetailsPage({ params }: PageParams) {
                 </div>
               )}
 
-              <h1 className="text-2xl md:text-4xl font-extrabold text-gray-900 leading-tight">
+              <h1 className="site-content-title text-gray-900">
                 {blog.title}
               </h1>
 

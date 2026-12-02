@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, memo } from 'react';
 import Link from 'next/link';
-import { FaArrowRight, FaFire } from 'react-icons/fa';
+import { FaArrowRight } from 'react-icons/fa';
 import { productAPI } from '@/services/api';
 import ProductCard from './common/ProductCard';
 import QuickView from './QuickView';
@@ -23,9 +23,10 @@ interface Product {
 
 interface CleanMostSellingSectionProps {
   initialProducts?: Product[];
+  limit?: number;
 }
 
-const CleanMostSellingSection: React.FC<CleanMostSellingSectionProps> = ({ initialProducts }) => {
+const CleanMostSellingSection: React.FC<CleanMostSellingSectionProps> = ({ initialProducts, limit = 8 }) => {
   const [bestSellingProducts, setBestSellingProducts] = useState<Product[]>(initialProducts || []);
   const [loading, setLoading] = useState(!initialProducts?.length);
   const [error, setError] = useState<string | null>(null);
@@ -126,7 +127,7 @@ const CleanMostSellingSection: React.FC<CleanMostSellingSectionProps> = ({ initi
           </div>
           {/* Product cards skeleton — matches real grid layout to prevent CLS */}
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
-            {[...Array(8)].map((_, i) => (
+            {[...Array(limit)].map((_, i) => (
               <div key={i} className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden animate-pulse">
                 {/* Image area — matches ProductCard aspect-ratio 3/4 */}
                 <div className="w-full bg-gray-200" style={{ aspectRatio: '3/4' }}></div>
@@ -172,9 +173,8 @@ const CleanMostSellingSection: React.FC<CleanMostSellingSectionProps> = ({ initi
       <div className="content-container">
         {/* Section Header */}
         <div className="text-center mb-8 md:mb-10">
-          <h4 className="text-xs md:text-sm font-medium tracking-widest uppercase text-gray-500 mb-2">Best Sellers</h4>
+          <h4 className="site-eyebrow text-xs md:text-sm font-medium tracking-widest uppercase text-gray-500 mb-2">Best Sellers</h4>
           <div className="flex items-center justify-center mb-3">
-            <FaFire className="text-lg md:text-xl text-red-500 mr-2" />
             <h2 className="text-xl md:text-2xl lg:text-3xl font-bold text-primary">Most Selling Products</h2>
           </div>
           <p className="text-xs md:text-sm text-gray-500 max-w-2xl mx-auto">
@@ -184,7 +184,7 @@ const CleanMostSellingSection: React.FC<CleanMostSellingSectionProps> = ({ initi
 
         {/* Products Grid */}
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2 mb-8 md:mb-10">
-          {bestSellingProducts.map((product) => (
+          {bestSellingProducts.slice(0, limit).map((product) => (
             <ProductCard
               key={product._id || product.id}
               product={product}
@@ -200,7 +200,7 @@ const CleanMostSellingSection: React.FC<CleanMostSellingSectionProps> = ({ initi
             href="/products"
             className="inline-flex items-center px-6 py-2.5 md:px-8 md:py-3 bg-orange-500 text-white font-medium rounded-lg hover:bg-orange-600 transition-colors duration-300 shadow-md hover:shadow-lg text-sm md:text-base"
           >
-            🔥 View All Best Sellers
+            View All Best Sellers
             <FaArrowRight className="ml-2 h-3.5 w-3.5 md:h-4 md:w-4" />
           </Link>
         </div>

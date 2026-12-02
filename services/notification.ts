@@ -1,62 +1,81 @@
-/**
- * Industry Standard Notification Service (TextMeBot)
- * Handles outgoing alerts for WhatsApp inquiries.
- */
-
-export interface WhatsAppPayload {
+/** Server-side Telegram alerts. Never import this service into client components. */
+export interface InquiryAlert {
+  kind?: 'inquiry' | 'custom-order';
+  id: string;
   name: string;
   phone: string;
   email: string;
   message: string;
   category?: string;
+  details?: Record<string, string | undefined>;
 }
 
-/**
- * Sends a WhatsApp notification via TextMeBot
- * Includes a timeout to ensure it doesn't block server resources
- */
-export async function sendWhatsAppInquiryAlert(data: WhatsAppPayload) {
-  const apiKey = process.env.TEXTMEBOT_API_KEY;
-  const phoneNumber = process.env.TEXTMEBOT_NOTIFICATION_PHONE;
+export function formatInquiryAlert(data: InquiryAlert): string {
+  const title = data.kind === 'custom-order'
+    ? 'New custom order'
+    : data.category === 'business' && data.message.startsWith('DEALERSHIP ENQUIRY')
+      ? 'New dealer application' : data.category === 'product' ? 'New product inquiry' : 'New website inquiry';
+  const text = [
+    `MANISH STEEL — ${title}`,
+    `Reference: ${data.id}`,
+    '',
+    `Name: ${data.name}`,
+    `Phone: ${data.phone}`,
+    `Email: ${data.email}`,
+    `Subject: ${data.category || 'General inquiry'}`,
+    ...Object.entries(data.details || {}).filter(([, value]) => value).map(([key, value]) => `${key}: ${value}`),
+    '',
+    'Message:',
+    data.message,
+  ].join('\n');
+  // Telegram accepts up to 4096 characters. Keep the reference and contact details first.
+  const characters = Array.from(text);
+  return characters.length > 4096
+    ? `${characters.slice(0, 4020).join('')}\n…Full details are saved in the website admin.` : text;
+}
 
-  if (!apiKey || !phoneNumber) {
-    console.warn('WhatsApp Notification skipped: TEXTMEBOT_API_KEY or TEXTMEBOT_NOTIFICATION_PHONE not set in .env');
-    return;
+/** A failed alert must never turn a saved inquiry into a failed submission. */
+export async function sendInquiryAlert(data: InquiryAlert): Promise<boolean> {
+  const token = process.env.TELEGRAM_BOT_TOKEN?.trim();
+  const chatId = process.env.TELEGRAM_CHAT_ID?.trim();
+  if (!token || !chatId) {
+    console.warn('[Notifications] Telegram is not configured; inquiry remains saved in admin.');
+    return false;
   }
 
-  try {
-    // Construct a professional message
-    const text = `*New Website Inquiry!* 🛋️\n\n` +
-      `*Name:* ${data.name}\n` +
-      `*Phone:* ${data.phone}\n` +
-      `*Email:* ${data.email}\n` +
-      `*Subject:* ${data.category || 'General Inquiry'}\n\n` +
-      `*Message:* ${data.message}`;
-
-    // TextMeBot API endpoint (switching to http as verified by user)
-    // Format: http://api.textmebot.com/send.php?recipient=[RECIPIENT]&apikey=[APIKEY]&text=[TEXT]
-    const url = `http://api.textmebot.com/send.php?recipient=${encodeURIComponent(phoneNumber)}&apikey=${encodeURIComponent(apiKey)}&text=${encodeURIComponent(text)}`;
-
-    console.log(`[Notification] Attempting to send WhatsApp alert for inquiry from ${data.name}...`);
-
-    // Set a timeout to prevent the serverless function from hanging
-    const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 8000); // 8 second timeout
-
-    const response = await fetch(url, { signal: controller.signal });
-    clearTimeout(timeoutId);
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`TextMeBot API responded with status ${response.status}: ${errorText}`);
+  const text = formatInquiryAlert(data);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    let retryDelay = 1000;
+    try {
+      const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: chatId,
+          text,
+          // Plain text prevents customer input from becoming Telegram markup.
+          link_preview_options: { is_disabled: true },
+          protect_content: true,
+        }),
+        cache: 'no-store',
+        signal: AbortSignal.timeout(5000),
+      });
+      const result = await response.json();
+      if (response.ok && result.ok === true) return true;
+      const code = result.error_code || response.status;
+      // Retry transient failures only; do not repeat invalid-token or blocked-chat requests.
+      if (code === 429) {
+        const seconds = Number(result.parameters?.retry_after);
+        if (!Number.isFinite(seconds) || seconds > 3 || seconds < 0) break;
+        retryDelay = Math.max(1000, seconds * 1000);
+      } else if (code < 500) {
+        break;
+      }
+    } catch {
+      // Never log fetch errors: they may contain the bot token or submitted details.
     }
-
-    console.log('[Notification] WhatsApp alert sent successfully via TextMeBot.');
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      console.error('[Notification] WhatsApp alert timed out after 8 seconds.');
-    } else {
-      console.error('[Notification] Failed to send WhatsApp notification:', error instanceof Error ? error.message : 'Unknown error');
-    }
+    if (attempt === 0) await new Promise(resolve => setTimeout(resolve, retryDelay));
   }
+  console.error('[Notifications] Telegram delivery failed; inquiry remains saved in admin.');
+  return false;
 }

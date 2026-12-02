@@ -1,5 +1,7 @@
 'use client';
 
+import AdminPageHeading from '@/components/admin/AdminPageHeading';
+
 import React, { useState } from 'react';
 import { productAPI, uploadAPI } from '@/services/api';
 import { urlManager } from '@/lib/seo/urlManager';
@@ -38,7 +40,7 @@ const SEOBulkToolsPage = () => {
     setOperationResult(null);
 
     try {
-      const response = await productAPI.getAll(1, 1000);
+      const response = await productAPI.getAllForAdmin();
       const products = response.products || [];
 
       const result: BulkOperationResult = {
@@ -97,7 +99,7 @@ const SEOBulkToolsPage = () => {
     setOperationResult(null);
 
     try {
-      const response = await productAPI.getAll(1, 1000);
+      const response = await productAPI.getAllForAdmin();
       const products = response.products || [];
 
       const result: BulkOperationResult = {
@@ -149,7 +151,7 @@ const SEOBulkToolsPage = () => {
     setOperationResult(null);
 
     try {
-      const response = await productAPI.getAll(1, 1000);
+      const response = await productAPI.getAllForAdmin();
       const products = response.products || [];
 
       const result: BulkOperationResult = {
@@ -211,7 +213,7 @@ const SEOBulkToolsPage = () => {
     setSuccess('');
 
     try {
-      const response = await productAPI.getAll(1, 1000);
+      const response = await productAPI.getAllForAdmin();
       const products = response.products || [];
 
       const auditData = products.map(product => ({
@@ -286,10 +288,9 @@ const SEOBulkToolsPage = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="admin-page">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-primary mb-2">SEO Bulk Operations</h1>
-        <p className="text-gray-600">Perform batch operations to improve SEO across all products</p>
+        <AdminPageHeading />
       </div>
 
       {error && (
@@ -310,8 +311,8 @@ const SEOBulkToolsPage = () => {
         {/* Bulk Generate Slugs */}
         <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
           <div className="flex items-center mb-4">
-            <div className="bg-blue-100 p-3 rounded-lg mr-4">
-              <FaMagic className="h-6 w-6 text-blue-600" />
+            <div className="bg-slate-50 p-3 rounded-lg mr-4">
+              <FaMagic className="h-5 w-5 text-slate-500" />
             </div>
             <div>
               <h3 className="text-lg font-semibold text-gray-900">Bulk Generate Slugs</h3>
@@ -321,7 +322,7 @@ const SEOBulkToolsPage = () => {
           <button
             onClick={handleBulkGenerateSlugs}
             disabled={loading}
-            className="w-full bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 flex items-center justify-center"
+            className="admin-button w-full disabled:opacity-50"
           >
             {loading ? <FaSpinner className="animate-spin mr-2" /> : <FaSync className="mr-2" />}
             Generate Slugs
@@ -331,8 +332,8 @@ const SEOBulkToolsPage = () => {
         {/* Bulk Regenerate Alt Text */}
         <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
           <div className="flex items-center mb-4">
-            <div className="bg-purple-100 p-3 rounded-lg mr-4">
-              <FaImage className="h-6 w-6 text-purple-600" />
+            <div className="bg-slate-50 p-3 rounded-lg mr-4">
+              <FaImage className="h-5 w-5 text-slate-500" />
             </div>
             <div>
               <h3 className="text-lg font-semibold text-gray-900">Regenerate Alt Text</h3>
@@ -342,7 +343,7 @@ const SEOBulkToolsPage = () => {
           <button
             onClick={handleBulkRegenerateAltText}
             disabled={loading}
-            className="w-full bg-purple-600 text-white px-4 py-3 rounded-lg hover:bg-purple-700 transition-colors disabled:bg-gray-400 flex items-center justify-center"
+            className="admin-button w-full disabled:opacity-50"
           >
             {loading ? <FaSpinner className="animate-spin mr-2" /> : <FaImage className="mr-2" />}
             Generate Alt Text
@@ -352,8 +353,8 @@ const SEOBulkToolsPage = () => {
         {/* Bulk Update Meta Descriptions */}
         <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
           <div className="flex items-center mb-4">
-            <div className="bg-green-100 p-3 rounded-lg mr-4">
-              <FaMagic className="h-6 w-6 text-green-600" />
+            <div className="bg-slate-50 p-3 rounded-lg mr-4">
+              <FaMagic className="h-5 w-5 text-slate-500" />
             </div>
             <div>
               <h3 className="text-lg font-semibold text-gray-900">Update Meta Descriptions</h3>
@@ -363,7 +364,7 @@ const SEOBulkToolsPage = () => {
           <button
             onClick={handleBulkUpdateMetaDescriptions}
             disabled={loading}
-            className="w-full bg-green-600 text-white px-4 py-3 rounded-lg hover:bg-green-700 transition-colors disabled:bg-gray-400 flex items-center justify-center"
+            className="admin-button w-full disabled:opacity-50"
           >
             {loading ? <FaSpinner className="animate-spin mr-2" /> : <FaMagic className="mr-2" />}
             Update Descriptions
@@ -373,8 +374,8 @@ const SEOBulkToolsPage = () => {
         {/* Export SEO Audit */}
         <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
           <div className="flex items-center mb-4">
-            <div className="bg-orange-100 p-3 rounded-lg mr-4">
-              <FaFileExport className="h-6 w-6 text-orange-600" />
+            <div className="bg-slate-50 p-3 rounded-lg mr-4">
+              <FaFileExport className="h-5 w-5 text-slate-500" />
             </div>
             <div>
               <h3 className="text-lg font-semibold text-gray-900">Export SEO Audit</h3>
@@ -384,7 +385,7 @@ const SEOBulkToolsPage = () => {
           <button
             onClick={handleExportSEOAudit}
             disabled={loading}
-            className="w-full bg-orange-600 text-white px-4 py-3 rounded-lg hover:bg-orange-700 transition-colors disabled:bg-gray-400 flex items-center justify-center"
+            className="admin-button w-full disabled:opacity-50"
           >
             {loading ? <FaSpinner className="animate-spin mr-2" /> : <FaFileExport className="mr-2" />}
             Export Report

@@ -1,5 +1,22 @@
 import type { Metadata } from 'next';
 import LayoutWrapper from '@/components/LayoutWrapper';
+import { Lato, Lora } from 'next/font/google';
+import './typography.css';
+
+const lato = Lato({
+  subsets: ['latin'],
+  weight: ['400', '700'],
+  variable: '--font-public-body',
+  display: 'swap',
+});
+
+const lora = Lora({
+  subsets: ['latin'],
+  weight: '600',
+  variable: '--font-public-brand',
+  display: 'swap',
+  preload: false,
+});
 
 export const metadata: Metadata = {
   title: {
@@ -83,5 +100,5 @@ export default function PublicLayout({
 }: {
   children: React.ReactNode;
 }) {
-  return <LayoutWrapper>{children}</LayoutWrapper>;
+  return <div className={`public-site ${lato.variable} ${lora.variable}`}><LayoutWrapper>{children}</LayoutWrapper></div>;
 }

@@ -141,7 +141,7 @@ const SingleImageUploader: React.FC<SingleImageUploaderProps> = ({
               />
             </div>
             {onRemoveImage && (
-              <button
+              <button aria-label="Remove image"
                 type="button"
                 onClick={() => onRemoveImage()}
                 className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
@@ -166,7 +166,7 @@ const SingleImageUploader: React.FC<SingleImageUploaderProps> = ({
               height={200}
               className="max-h-48 w-auto rounded-md border border-gray-200 object-contain"
             />
-            <button
+            <button aria-label="Remove image"
               type="button"
               onClick={removeFile}
               className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"

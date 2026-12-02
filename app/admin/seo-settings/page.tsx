@@ -1,5 +1,9 @@
 'use client';
 
+import AdminSectionNav from '@/components/admin/AdminSectionNav';
+import AdminPageLoading from '@/components/admin/AdminPageLoading';
+import AdminPageHeading from '@/components/admin/AdminPageHeading';
+
 import React, { useState, useEffect } from 'react';
 import {
   FaBuilding,
@@ -324,18 +328,13 @@ const SEOSettingsPage = () => {
   };
 
   if (loading) {
-    return (
-      <div className="container mx-auto px-4 py-8 flex items-center justify-center min-h-[400px]">
-        <FaSpinner className="animate-spin text-4xl text-primary" />
-      </div>
-    );
+    return <AdminPageLoading />;
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-5xl">
+    <div className="admin-page">
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-primary mb-2">SEO Settings</h1>
-        <p className="text-gray-600">Configure site-wide SEO and business information for LocalBusiness schema</p>
+        <AdminPageHeading />
       </div>
 
       {error && (
@@ -352,19 +351,21 @@ const SEOSettingsPage = () => {
         </div>
       )}
 
+      <AdminSectionNav sections={[{ id: 'business-schema', label: 'Business' }, { id: 'service-areas', label: 'Service areas' }, { id: 'social-profiles', label: 'Social profiles' }, { id: 'tracking', label: 'Tracking' }, { id: 'search-defaults', label: 'Search defaults' }]} />
+
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Local Business Schema */}
         <section className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
           <div className="flex items-center mb-4">
             <FaBuilding className="h-5 w-5 text-primary mr-2" />
-            <h2 className="text-lg font-semibold text-gray-900">Local Business Schema</h2>
+            <h2 id="business-schema" className="text-lg font-semibold text-gray-900">Local Business Schema</h2>
           </div>
 
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Business Name</label>
-                <input
+                <label htmlFor="seo-settings-field-1" className="block text-sm font-medium text-gray-700 mb-1">Business Name</label>
+                <input id="seo-settings-field-1"
                   type="text"
                   value={businessInfo.name}
                   onChange={(e) => handleBusinessInfoChange('name', e.target.value)}
@@ -372,8 +373,8 @@ const SEOSettingsPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Legal Name</label>
-                <input
+                <label htmlFor="seo-settings-field-2" className="block text-sm font-medium text-gray-700 mb-1">Legal Name</label>
+                <input id="seo-settings-field-2"
                   type="text"
                   value={businessInfo.legalName}
                   onChange={(e) => handleBusinessInfoChange('legalName', e.target.value)}
@@ -384,8 +385,8 @@ const SEOSettingsPage = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Street Address</label>
-                <input
+                <label htmlFor="seo-settings-field-3" className="block text-sm font-medium text-gray-700 mb-1">Street Address</label>
+                <input id="seo-settings-field-3"
                   type="text"
                   value={businessInfo.address.street}
                   onChange={(e) => handleBusinessInfoChange('address.street', e.target.value)}
@@ -393,8 +394,8 @@ const SEOSettingsPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">City</label>
-                <input
+                <label htmlFor="seo-settings-field-4" className="block text-sm font-medium text-gray-700 mb-1">City</label>
+                <input id="seo-settings-field-4"
                   type="text"
                   value={businessInfo.address.city}
                   onChange={(e) => handleBusinessInfoChange('address.city', e.target.value)}
@@ -402,8 +403,8 @@ const SEOSettingsPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Region/Province</label>
-                <input
+                <label htmlFor="seo-settings-field-5" className="block text-sm font-medium text-gray-700 mb-1">Region/Province</label>
+                <input id="seo-settings-field-5"
                   type="text"
                   value={businessInfo.address.region}
                   onChange={(e) => handleBusinessInfoChange('address.region', e.target.value)}
@@ -411,8 +412,8 @@ const SEOSettingsPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Postal Code</label>
-                <input
+                <label htmlFor="seo-settings-field-6" className="block text-sm font-medium text-gray-700 mb-1">Postal Code</label>
+                <input id="seo-settings-field-6"
                   type="text"
                   value={businessInfo.address.postalCode}
                   onChange={(e) => handleBusinessInfoChange('address.postalCode', e.target.value)}
@@ -423,8 +424,8 @@ const SEOSettingsPage = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
-                <input
+                <label htmlFor="seo-settings-field-7" className="block text-sm font-medium text-gray-700 mb-1">Latitude</label>
+                <input id="seo-settings-field-7"
                   type="number"
                   step="0.0001"
                   value={businessInfo.geo.latitude}
@@ -433,8 +434,8 @@ const SEOSettingsPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Longitude</label>
-                <input
+                <label htmlFor="seo-settings-field-8" className="block text-sm font-medium text-gray-700 mb-1">Longitude</label>
+                <input id="seo-settings-field-8"
                   type="number"
                   step="0.0001"
                   value={businessInfo.geo.longitude}
@@ -447,7 +448,7 @@ const SEOSettingsPage = () => {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Phone Numbers</label>
               <div className="flex gap-2 mb-2">
-                <input
+                <input aria-label="+977 9824336371"
                   type="tel"
                   value={newPhone}
                   onChange={(e) => setNewPhone(e.target.value)}
@@ -455,7 +456,7 @@ const SEOSettingsPage = () => {
                   className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="+977 9824336371"
                 />
-                <button
+                <button aria-label="Add item"
                   type="button"
                   onClick={addPhone}
                   className="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90"
@@ -470,7 +471,7 @@ const SEOSettingsPage = () => {
                     className="inline-flex items-center gap-2 bg-blue-100 text-blue-700 px-3 py-1.5 rounded-full text-sm font-medium"
                   >
                     {phone}
-                    <button
+                    <button aria-label="Close"
                       type="button"
                       onClick={() => removePhone(index)}
                       className="hover:text-blue-900"
@@ -484,8 +485,8 @@ const SEOSettingsPage = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">WhatsApp</label>
-                <input
+                <label htmlFor="seo-settings-field-9" className="block text-sm font-medium text-gray-700 mb-1">WhatsApp</label>
+                <input id="seo-settings-field-9"
                   type="text"
                   value={businessInfo.contacts.whatsapp}
                   onChange={(e) => handleBusinessInfoChange('contacts.whatsapp', e.target.value)}
@@ -494,8 +495,8 @@ const SEOSettingsPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
-                <input
+                <label htmlFor="seo-settings-field-10" className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                <input id="seo-settings-field-10"
                   type="email"
                   value={businessInfo.contacts.email}
                   onChange={(e) => handleBusinessInfoChange('contacts.email', e.target.value)}
@@ -507,7 +508,7 @@ const SEOSettingsPage = () => {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Opening Hours</label>
               <div className="flex gap-2 mb-2">
-                <input
+                <input aria-label="Sunday-Friday: 8:00 AM - 7:00 PM"
                   type="text"
                   value={newOpeningHour}
                   onChange={(e) => setNewOpeningHour(e.target.value)}
@@ -515,7 +516,7 @@ const SEOSettingsPage = () => {
                   className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Sunday-Friday: 8:00 AM - 7:00 PM"
                 />
-                <button
+                <button aria-label="Add item"
                   type="button"
                   onClick={addOpeningHour}
                   className="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90"
@@ -530,7 +531,7 @@ const SEOSettingsPage = () => {
                     className="flex items-center justify-between bg-gray-50 px-3 py-2 rounded-md"
                   >
                     <span className="text-sm">{hour}</span>
-                    <button
+                    <button aria-label="Close"
                       type="button"
                       onClick={() => removeOpeningHour(index)}
                       className="text-red-600 hover:text-red-800"
@@ -544,8 +545,8 @@ const SEOSettingsPage = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Price Range</label>
-                <input
+                <label htmlFor="seo-settings-field-11" className="block text-sm font-medium text-gray-700 mb-1">Price Range</label>
+                <input id="seo-settings-field-11"
                   type="text"
                   value={priceRange}
                   onChange={(e) => setPriceRange(e.target.value)}
@@ -554,8 +555,8 @@ const SEOSettingsPage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Currency</label>
-                <input
+                <label htmlFor="seo-settings-field-12" className="block text-sm font-medium text-gray-700 mb-1">Currency</label>
+                <input id="seo-settings-field-12"
                   type="text"
                   value={currencyAccepted}
                   onChange={(e) => setCurrencyAccepted(e.target.value)}
@@ -568,7 +569,7 @@ const SEOSettingsPage = () => {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Payment Methods</label>
               <div className="flex gap-2 mb-2">
-                <input
+                <input aria-label="Cash, eSewa, Khalti, etc."
                   type="text"
                   value={newPaymentMethod}
                   onChange={(e) => setNewPaymentMethod(e.target.value)}
@@ -576,7 +577,7 @@ const SEOSettingsPage = () => {
                   className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Cash, eSewa, Khalti, etc."
                 />
-                <button
+                <button aria-label="Add item"
                   type="button"
                   onClick={addPaymentMethod}
                   className="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90"
@@ -591,7 +592,7 @@ const SEOSettingsPage = () => {
                     className="inline-flex items-center gap-2 bg-green-100 text-green-700 px-3 py-1.5 rounded-full text-sm font-medium"
                   >
                     {payment}
-                    <button
+                    <button aria-label="Close"
                       type="button"
                       onClick={() => removePaymentMethod(index)}
                       className="hover:text-green-900"
@@ -609,12 +610,12 @@ const SEOSettingsPage = () => {
         <section className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
           <div className="flex items-center mb-4">
             <FaMapMarkerAlt className="h-5 w-5 text-primary mr-2" />
-            <h2 className="text-lg font-semibold text-gray-900">Service Areas</h2>
+            <h2 id="service-areas" className="text-lg font-semibold text-gray-900">Service Areas</h2>
           </div>
 
           <div className="mb-3">
             <div className="grid grid-cols-1 md:grid-cols-4 gap-2 mb-2">
-              <input
+              <input aria-label="Service area name"
                 type="text"
                 value={newServiceArea}
                 onChange={(e) => setNewServiceArea(e.target.value)}
@@ -622,7 +623,7 @@ const SEOSettingsPage = () => {
                 className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
                 placeholder="Service area name"
               />
-              <select
+              <select aria-label="Service area type"
                 value={newServiceAreaType}
                 onChange={(e) => setNewServiceAreaType(e.target.value as 'city' | 'district' | 'province')}
                 className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
@@ -631,7 +632,7 @@ const SEOSettingsPage = () => {
                 <option value="district">District</option>
                 <option value="province">Province</option>
               </select>
-              <select
+              <select aria-label="Service area priority"
                 value={newServiceAreaPriority}
                 onChange={(e) => setNewServiceAreaPriority(e.target.value as 'primary' | 'secondary')}
                 className="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
@@ -669,7 +670,7 @@ const SEOSettingsPage = () => {
                     {area.priority}
                   </span>
                 </div>
-                <button
+                <button aria-label="Close"
                   type="button"
                   onClick={() => removeServiceArea(index)}
                   className="text-red-600 hover:text-red-800"
@@ -685,13 +686,13 @@ const SEOSettingsPage = () => {
         <section className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
           <div className="flex items-center mb-4">
             <FaGlobe className="h-5 w-5 text-primary mr-2" />
-            <h2 className="text-lg font-semibold text-gray-900">Social Media Profiles</h2>
+            <h2 id="social-profiles" className="text-lg font-semibold text-gray-900">Social Media Profiles</h2>
           </div>
 
           <div className="space-y-3">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Facebook</label>
-              <input
+              <label htmlFor="seo-settings-field-13" className="block text-sm font-medium text-gray-700 mb-1">Facebook</label>
+              <input id="seo-settings-field-13"
                 type="url"
                 value={businessInfo.socialProfiles.facebook || ''}
                 onChange={(e) => handleBusinessInfoChange('socialProfiles.facebook', e.target.value)}
@@ -700,8 +701,8 @@ const SEOSettingsPage = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Instagram</label>
-              <input
+              <label htmlFor="seo-settings-field-14" className="block text-sm font-medium text-gray-700 mb-1">Instagram</label>
+              <input id="seo-settings-field-14"
                 type="url"
                 value={businessInfo.socialProfiles.instagram || ''}
                 onChange={(e) => handleBusinessInfoChange('socialProfiles.instagram', e.target.value)}
@@ -710,8 +711,8 @@ const SEOSettingsPage = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">YouTube</label>
-              <input
+              <label htmlFor="seo-settings-field-15" className="block text-sm font-medium text-gray-700 mb-1">YouTube</label>
+              <input id="seo-settings-field-15"
                 type="url"
                 value={businessInfo.socialProfiles.youtube || ''}
                 onChange={(e) => handleBusinessInfoChange('socialProfiles.youtube', e.target.value)}
@@ -720,8 +721,8 @@ const SEOSettingsPage = () => {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Twitter</label>
-              <input
+              <label htmlFor="seo-settings-field-16" className="block text-sm font-medium text-gray-700 mb-1">Twitter</label>
+              <input id="seo-settings-field-16"
                 type="url"
                 value={businessInfo.socialProfiles.twitter || ''}
                 onChange={(e) => handleBusinessInfoChange('socialProfiles.twitter', e.target.value)}
@@ -736,15 +737,15 @@ const SEOSettingsPage = () => {
         <section className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
           <div className="flex items-center mb-4">
             <FaChartLine className="h-5 w-5 text-primary mr-2" />
-            <h2 className="text-lg font-semibold text-gray-900">Analytics & Tracking</h2>
+            <h2 id="tracking" className="text-lg font-semibold text-gray-900">Analytics & Tracking</h2>
           </div>
 
           <div className="space-y-3">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="seo-settings-field-17" className="block text-sm font-medium text-gray-700 mb-1">
                 Google Analytics ID
               </label>
-              <input
+              <input id="seo-settings-field-17"
                 type="text"
                 value={googleAnalyticsId}
                 onChange={(e) => setGoogleAnalyticsId(e.target.value)}
@@ -756,10 +757,10 @@ const SEOSettingsPage = () => {
               </p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="seo-settings-field-18" className="block text-sm font-medium text-gray-700 mb-1">
                 Google Search Console Verification ID
               </label>
-              <input
+              <input id="seo-settings-field-18"
                 type="text"
                 value={googleSearchConsoleId}
                 onChange={(e) => setGoogleSearchConsoleId(e.target.value)}
@@ -777,15 +778,15 @@ const SEOSettingsPage = () => {
         <section className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm">
           <div className="flex items-center mb-4">
             <FaGlobe className="h-5 w-5 text-primary mr-2" />
-            <h2 className="text-lg font-semibold text-gray-900">Default SEO Values</h2>
+            <h2 id="search-defaults" className="text-lg font-semibold text-gray-900">Default SEO Values</h2>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="seo-settings-field-19" className="block text-sm font-medium text-gray-700 mb-1">
                 Title Suffix
               </label>
-              <input
+              <input id="seo-settings-field-19"
                 type="text"
                 value={defaultTitleSuffix}
                 onChange={(e) => setDefaultTitleSuffix(e.target.value)}
@@ -798,10 +799,10 @@ const SEOSettingsPage = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="seo-settings-field-20" className="block text-sm font-medium text-gray-700 mb-1">
                 Default Meta Description
               </label>
-              <textarea
+              <textarea id="seo-settings-field-20"
                 value={defaultDescription}
                 onChange={(e) => setDefaultDescription(e.target.value)}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
@@ -817,7 +818,7 @@ const SEOSettingsPage = () => {
                 Default Keywords
               </label>
               <div className="flex gap-2 mb-2">
-                <input
+                <input aria-label="Add default keyword"
                   type="text"
                   value={newKeyword}
                   onChange={(e) => setNewKeyword(e.target.value)}
@@ -825,7 +826,7 @@ const SEOSettingsPage = () => {
                   className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
                   placeholder="Add default keyword"
                 />
-                <button
+                <button aria-label="Add item"
                   type="button"
                   onClick={addDefaultKeyword}
                   className="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90"
@@ -840,7 +841,7 @@ const SEOSettingsPage = () => {
                     className="inline-flex items-center gap-2 bg-green-100 text-green-700 px-3 py-1.5 rounded-full text-sm font-medium"
                   >
                     {keyword}
-                    <button
+                    <button aria-label="Close"
                       type="button"
                       onClick={() => removeDefaultKeyword(index)}
                       className="hover:text-green-900"
@@ -853,10 +854,10 @@ const SEOSettingsPage = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
+              <label htmlFor="seo-settings-field-21" className="block text-sm font-medium text-gray-700 mb-1">
                 Default Open Graph Image URL
               </label>
-              <input
+              <input id="seo-settings-field-21"
                 type="url"
                 value={ogImage}
                 onChange={(e) => setOgImage(e.target.value)}
@@ -871,7 +872,7 @@ const SEOSettingsPage = () => {
         </section>
 
         {/* Submit Button */}
-        <div className="flex justify-end">
+        <div className="admin-save-bar">
           <button
             type="submit"
             disabled={saving}

@@ -39,7 +39,7 @@ async function fetchAPI<T>(endpoint: string, options: FetchOptions = {}): Promis
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: 'An error occurred' }));
-    throw new Error(error.message || `HTTP error! status: ${response.status}`);
+    throw new Error(error.message || error.error || `HTTP error! status: ${response.status}`);
   }
 
   return response.json();
@@ -225,6 +225,20 @@ export const productAPI = {
   getAll: (page = 1, limit = 100, params: Record<string, unknown> = {}) =>
     fetchAPI<ProductsResponse>('/products', { params: { page, limit, ...params } }),
 
+  getAdminPage: (page = 1, limit = 20, params: Record<string, unknown> = {}) =>
+    fetchAPI<ProductsResponse>('/products', { cache: 'no-store', headers: getAuthHeader(), params: { page, limit, ...params } }),
+
+  // Bulk tools must traverse every API page; the server caps each page at 100.
+  getAllForAdmin: async (): Promise<ProductsResponse> => {
+    const first = await productAPI.getAdminPage(1, 100);
+    const products = [...first.products];
+    for (let page = 2; page <= first.totalPages; page++) {
+      const response = await productAPI.getAdminPage(page, 100);
+      products.push(...response.products);
+    }
+    return { ...first, products };
+  },
+
   getById: (id: string) =>
     fetchAPI<Product>(`/products/${id}`),
 
@@ -387,9 +401,9 @@ export const inquiryAPI = {
       body: JSON.stringify(data)
     }),
 
-  getAll: (page = 1, limit = 10, status?: string, search?: string) =>
+  getAll: (page = 1, limit = 10, status?: string, search?: string, category?: string) =>
     fetchAPI<InquiriesResponse>('/inquiries', {
-      params: { page, limit, status, search },
+      params: { page, limit, status, search, category },
       headers: getAuthHeader()
     }),
 
@@ -421,7 +435,7 @@ export const customOrderAPI = {
     }),
 
   getAll: (page = 1, status?: string) =>
-    fetchAPI<{ orders: CustomOrder[]; totalPages: number }>('/custom-orders', {
+    fetchAPI<{ orders: CustomOrder[]; totalPages: number; totalOrders?: number }>('/custom-orders', {
       params: { page, status: status !== 'all' ? status : undefined },
       headers: getAuthHeader()
     }),
@@ -1034,7 +1048,7 @@ export const uploadAPI = {
 
       if (!response.ok) {
         const error = await response.json().catch(() => ({ message: 'Upload failed' }));
-        throw new Error(error.message || `HTTP error! status: ${response.status}`);
+        throw new Error(error.message || error.error || `HTTP error! status: ${response.status}`);
       }
 
       const result = await response.json() as { url?: string; urls?: string[] };
@@ -1062,7 +1076,7 @@ export const uploadAPI = {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: 'Upload failed' }));
-      throw new Error(error.message || `HTTP error! status: ${response.status}`);
+      throw new Error(error.message || error.error || `HTTP error! status: ${response.status}`);
     }
 
     return response.json() as Promise<{ url: string }>;
@@ -1279,7 +1293,7 @@ export const blogsAPI = {
     if (options.tag) params.tag = options.tag;
     if (options.status) params.status = options.status;
 
-    return fetchAPI('/blogs', { params, headers: getAuthHeader() });
+    return fetchAPI('/blogs', { params, headers: getAuthHeader(), ...(options.status === 'all' ? { cache: 'no-store' } : {}) });
   },
 
   // Get single blog by ID or slug

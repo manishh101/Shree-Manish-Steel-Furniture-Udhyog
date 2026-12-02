@@ -134,7 +134,7 @@ export default async function BlogsPage() {
                   </div>
 
                   {/* Title & Excerpt */}
-                  <h2 className="text-lg font-bold text-gray-900 group-hover:text-primary transition-colors mb-2.5 line-clamp-2 leading-snug">
+                  <h2 className="site-card-title text-gray-900 group-hover:text-primary transition-colors mb-2.5 line-clamp-2">
                     <Link href={`/blogs/${blog.slug}`}>
                       {blog.title}
                     </Link>

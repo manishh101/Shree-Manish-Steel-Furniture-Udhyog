@@ -1,5 +1,11 @@
 'use client';
 
+import { useAdminSection } from '@/hooks/useAdminSection';
+import AdminTabs from '@/components/admin/AdminTabs';
+import { useAdminUnsavedChanges } from '@/hooks/useAdminUnsavedChanges';
+import AdminPageLoading from '@/components/admin/AdminPageLoading';
+import AdminPageHeading from '@/components/admin/AdminPageHeading';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { aboutAPI } from '@/services/api';
 import { FaEye, FaSave, FaUndo, FaPlus, FaTrash, FaImage, FaInfoCircle } from 'react-icons/fa';
@@ -58,7 +64,8 @@ const AdminAbout = () => {
   const [fetching, setFetching] = useState(true);
   const [message, setMessage] = useState({ text: '', type: '' });
   const [hasChanges, setHasChanges] = useState(false);
-  const [activeTab, setActiveTab] = useState('hero');
+  useAdminUnsavedChanges(hasChanges);
+  const [activeTab, setActiveTab] = useAdminSection('hero', ['hero', 'story', 'vision', 'values', 'workshop', 'faqs']);
 
   // Check for unsaved changes
   useEffect(() => {
@@ -226,28 +233,21 @@ const AdminAbout = () => {
   ];
 
   if (fetching) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading about page data...</p>
-        </div>
-      </div>
-    );
+    return <AdminPageLoading />;
   }
 
   return (
-    <div className="p-4 md:p-6 max-w-6xl mx-auto">
+    <div className="admin-page">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">About Page Management</h1>
-          <p className="text-gray-600 mt-1">Customize your about page content</p>
+          <AdminPageHeading />
         </div>
         <div className="flex gap-2">
           <Link
             href="/about"
             target="_blank"
+            rel="noopener noreferrer"
             className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
           >
             <FaEye /> Preview
@@ -257,51 +257,27 @@ const AdminAbout = () => {
 
       {/* Status Messages */}
       {message.text && (
-        <div className={`mb-6 p-4 rounded-lg flex items-center gap-2 ${message.type === 'error' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-green-50 text-green-700 border border-green-200'
+        <div role={message.type === 'error' ? 'alert' : 'status'} className={`mb-6 p-4 rounded-lg flex items-center gap-2 ${message.type === 'error' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-green-50 text-green-700 border border-green-200'
           }`}>
           <FaInfoCircle />
           {message.text}
         </div>
       )}
 
-      {/* Unsaved Changes Warning */}
-      {hasChanges && (
-        <div className="mb-6 p-4 rounded-lg bg-yellow-50 text-yellow-700 border border-yellow-200 flex items-center gap-2">
-          <FaInfoCircle />
-          You have unsaved changes
-        </div>
-      )}
-
       {/* Tab Navigation */}
-      <div className="mb-6 border-b border-gray-200 overflow-x-auto">
-        <nav className="flex gap-1 min-w-max">
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors ${activeTab === tab.id
-                  ? 'border-b-2 border-primary text-primary bg-primary/5'
-                  : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50'
-                }`}
-            >
-              <span className="mr-2">{tab.icon}</span>
-              {tab.label}
-            </button>
-          ))}
-        </nav>
-      </div>
+      <AdminTabs value={activeTab} onChange={setActiveTab} items={tabs.map(tab => ({ id: tab.id, label: tab.label }))} />
 
       <form onSubmit={handleSubmit}>
         {/* Hero Section Tab */}
         {activeTab === 'hero' && (
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
             <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
-              🏠 Hero Section
+               Hero Section
             </h2>
             <div className="grid gap-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Hero Title</label>
-                <input
+                <label htmlFor="about-field-1" className="block text-sm font-medium text-gray-700 mb-2">Hero Title</label>
+                <input id="about-field-1"
                   type="text"
                   value={aboutData.heroTitle}
                   onChange={(e) => handleInputChange('heroTitle', e.target.value)}
@@ -310,8 +286,8 @@ const AdminAbout = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Hero Description</label>
-                <textarea
+                <label htmlFor="about-field-2" className="block text-sm font-medium text-gray-700 mb-2">Hero Description</label>
+                <textarea id="about-field-2"
                   value={aboutData.heroDescription}
                   onChange={(e) => handleInputChange('heroDescription', e.target.value)}
                   className="w-full p-3 border border-gray-300 rounded-lg h-32 focus:ring-2 focus:ring-primary/20 focus:border-primary transition-colors"
@@ -326,13 +302,13 @@ const AdminAbout = () => {
         {activeTab === 'story' && (
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
             <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
-              📖 Our Story
+               Our Story
             </h2>
             <div className="grid gap-6">
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Story Title</label>
-                  <input
+                  <label htmlFor="about-field-3" className="block text-sm font-medium text-gray-700 mb-2">Story Title</label>
+                  <input id="about-field-3"
                     type="text"
                     value={aboutData.storyTitle}
                     onChange={(e) => handleInputChange('storyTitle', e.target.value)}
@@ -341,11 +317,11 @@ const AdminAbout = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="about-field-4" className="block text-sm font-medium text-gray-700 mb-2">
                     <FaImage className="inline mr-2" />
                     Story Image URL
                   </label>
-                  <input
+                  <input id="about-field-4"
                     type="url"
                     value={aboutData.storyImage}
                     onChange={(e) => handleInputChange('storyImage', e.target.value)}
@@ -371,8 +347,8 @@ const AdminAbout = () => {
 
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Years of Experience</label>
-                  <input
+                  <label htmlFor="about-field-5" className="block text-sm font-medium text-gray-700 mb-2">Years of Experience</label>
+                  <input id="about-field-5"
                     type="text"
                     value={aboutData.yearsExperience}
                     onChange={(e) => handleInputChange('yearsExperience', e.target.value)}
@@ -381,8 +357,8 @@ const AdminAbout = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Happy Customers</label>
-                  <input
+                  <label htmlFor="about-field-6" className="block text-sm font-medium text-gray-700 mb-2">Happy Customers</label>
+                  <input id="about-field-6"
                     type="text"
                     value={aboutData.happyCustomers}
                     onChange={(e) => handleInputChange('happyCustomers', e.target.value)}
@@ -396,13 +372,13 @@ const AdminAbout = () => {
                 <label className="block text-sm font-medium text-gray-700 mb-2">Story Paragraphs</label>
                 {aboutData.storyContent.map((paragraph, index) => (
                   <div key={index} className="flex gap-2 mb-3">
-                    <textarea
+                    <textarea aria-label={`Paragraph ${index + 1}...`}
                       value={paragraph}
                       onChange={(e) => handleArrayChange('storyContent', index, e.target.value)}
                       className="flex-1 p-3 border border-gray-300 rounded-lg h-24 focus:ring-2 focus:ring-primary/20 focus:border-primary"
                       placeholder={`Paragraph ${index + 1}...`}
                     />
-                    <button
+                    <button aria-label="Delete"
                       type="button"
                       onClick={() => removeArrayItem('storyContent', index)}
                       disabled={aboutData.storyContent.length <= 1}
@@ -428,12 +404,12 @@ const AdminAbout = () => {
         {activeTab === 'vision' && (
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
             <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
-              🎯 Vision & Mission
+               Vision & Mission
             </h2>
             <div className="grid gap-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Vision Statement</label>
-                <textarea
+                <label htmlFor="about-field-7" className="block text-sm font-medium text-gray-700 mb-2">Vision Statement</label>
+                <textarea id="about-field-7"
                   value={aboutData.vision}
                   onChange={(e) => handleInputChange('vision', e.target.value)}
                   className="w-full p-3 border border-gray-300 rounded-lg h-32 focus:ring-2 focus:ring-primary/20 focus:border-primary"
@@ -441,8 +417,8 @@ const AdminAbout = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Mission Statement</label>
-                <textarea
+                <label htmlFor="about-field-8" className="block text-sm font-medium text-gray-700 mb-2">Mission Statement</label>
+                <textarea id="about-field-8"
                   value={aboutData.mission}
                   onChange={(e) => handleInputChange('mission', e.target.value)}
                   className="w-full p-3 border border-gray-300 rounded-lg h-32 focus:ring-2 focus:ring-primary/20 focus:border-primary"
@@ -468,7 +444,7 @@ const AdminAbout = () => {
                 <div key={index} className="border border-gray-200 rounded-lg p-4 bg-gray-50">
                   <div className="flex justify-between items-center mb-3">
                     <span className="font-medium text-gray-700">Value #{index + 1}</span>
-                    <button
+                    <button aria-label="Delete"
                       type="button"
                       onClick={() => removeCoreValue(index)}
                       disabled={aboutData.coreValues.length <= 1}
@@ -479,7 +455,7 @@ const AdminAbout = () => {
                   </div>
                   <div className="grid md:grid-cols-2 gap-4">
                     <div>
-                      <input
+                      <input aria-label="Value title (e.g., Quality)"
                         type="text"
                         value={value.title}
                         onChange={(e) => handleCoreValueChange(index, 'title', e.target.value)}
@@ -488,7 +464,7 @@ const AdminAbout = () => {
                       />
                     </div>
                     <div>
-                      <select
+                      <select aria-label="Value icon"
                         value={value.icon || ''}
                         onChange={(e) => handleCoreValueChange(index, 'icon', e.target.value)}
                         className="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary"
@@ -502,7 +478,7 @@ const AdminAbout = () => {
                     </div>
                   </div>
                   <div className="mt-4">
-                    <textarea
+                    <textarea aria-label="Value description..."
                       value={value.description}
                       onChange={(e) => handleCoreValueChange(index, 'description', e.target.value)}
                       className="w-full p-3 border border-gray-300 rounded-lg h-20 focus:ring-2 focus:ring-primary/20 focus:border-primary"
@@ -527,12 +503,12 @@ const AdminAbout = () => {
         {activeTab === 'workshop' && (
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
             <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
-              🔧 Workshop & Team
+               Workshop & Team
             </h2>
             <div className="grid gap-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Workshop Title</label>
-                <input
+                <label htmlFor="about-field-9" className="block text-sm font-medium text-gray-700 mb-2">Workshop Title</label>
+                <input id="about-field-9"
                   type="text"
                   value={aboutData.workshopTitle}
                   onChange={(e) => handleInputChange('workshopTitle', e.target.value)}
@@ -541,8 +517,8 @@ const AdminAbout = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Workshop Description</label>
-                <textarea
+                <label htmlFor="about-field-10" className="block text-sm font-medium text-gray-700 mb-2">Workshop Description</label>
+                <textarea id="about-field-10"
                   value={aboutData.workshopDescription}
                   onChange={(e) => handleInputChange('workshopDescription', e.target.value)}
                   className="w-full p-3 border border-gray-300 rounded-lg h-24 focus:ring-2 focus:ring-primary/20 focus:border-primary"
@@ -557,14 +533,14 @@ const AdminAbout = () => {
                 </label>
                 {aboutData.workshopImages.map((image, index) => (
                   <div key={index} className="flex gap-2 mb-3">
-                    <input
+                    <input aria-label="https://example.com/image.jpg"
                       type="url"
                       value={image}
                       onChange={(e) => handleArrayChange('workshopImages', index, e.target.value)}
                       className="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary/20 focus:border-primary"
                       placeholder="https://example.com/image.jpg"
                     />
-                    <button
+                    <button aria-label="Delete"
                       type="button"
                       onClick={() => removeArrayItem('workshopImages', index)}
                       disabled={aboutData.workshopImages.length <= 1}
@@ -624,7 +600,7 @@ const AdminAbout = () => {
                 <div key={index} className="border border-gray-200 rounded-lg p-4 bg-gray-50">
                   <div className="flex justify-between items-center mb-3">
                     <span className="font-medium text-gray-700">FAQ #{index + 1}</span>
-                    <button
+                    <button aria-label="Delete"
                       type="button"
                       onClick={() => removeFAQ(index)}
                       disabled={aboutData.faqs.length <= 1}
@@ -636,7 +612,7 @@ const AdminAbout = () => {
                   <div className="space-y-3">
                     <div>
                       <label className="block text-xs font-medium text-gray-500 mb-1">Question</label>
-                      <input
+                      <input aria-label="Question"
                         type="text"
                         value={faq.question}
                         onChange={(e) => handleFAQChange(index, 'question', e.target.value)}
@@ -646,7 +622,7 @@ const AdminAbout = () => {
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-gray-500 mb-1">Answer</label>
-                      <textarea
+                      <textarea aria-label="Answer"
                         value={faq.answer}
                         onChange={(e) => handleFAQChange(index, 'answer', e.target.value)}
                         className="w-full p-3 border border-gray-300 rounded-lg h-24 focus:ring-2 focus:ring-primary/20 focus:border-primary"
@@ -669,7 +645,8 @@ const AdminAbout = () => {
         )}
 
         {/* Action Buttons */}
-        <div className="mt-6 flex flex-col sm:flex-row justify-end gap-3 sticky bottom-4 bg-white p-4 rounded-xl shadow-lg border border-gray-200">
+        <div className="admin-save-bar">
+          <p className={`mr-auto flex basis-full items-center gap-2 text-xs sm:basis-auto ${hasChanges ? 'text-amber-700' : 'text-slate-500'}`}><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${hasChanges ? 'bg-amber-400' : 'bg-slate-300'}`} />{hasChanges ? 'Unsaved changes' : 'No pending changes'}</p>
           <button
             type="button"
             onClick={handleReset}

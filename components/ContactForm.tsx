@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
+import { buildProductInquiry, productInquiryPrefix, type ProductInquiryContext } from '@/lib/productInquiry';
 import { useForm } from 'react-hook-form';
 import { inquiryAPI } from '../services/api';
 import { trackContactFormSubmission } from '@/lib/analytics';
@@ -20,26 +21,30 @@ interface SubmitStatus {
   message: string;
 }
 
-const ContactForm: React.FC = () => {
+const ContactForm: React.FC<{ product?: ProductInquiryContext }> = ({ product }) => {
+  const submitting = useRef(false);
+  const messageLimit = product ? 2000 - productInquiryPrefix(product).length : 2000;
   const { register, handleSubmit, formState: { errors }, reset } = useForm<FormData>();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<SubmitStatus>({ success: false, message: '' });
 
   const onSubmit = async (data: FormData) => {
+    if (submitting.current) return;
+    submitting.current = true;
     setIsSubmitting(true);
     setSubmitStatus({ success: false, message: '' });
 
     try {
       // Validate category field specifically - default to 'general' if empty
-      const category: InquiryCategory = data.category || 'general';
+      const category: InquiryCategory = product ? 'product' : data.category || 'general';
       
-      await inquiryAPI.create({
+      await inquiryAPI.create(product ? buildProductInquiry(product, data) : {
         ...data,
         category
       });
       
       // Track successful form submission
-      trackContactFormSubmission(category, 'contact_form');
+      trackContactFormSubmission(category, product ? 'quick_inquiry' : 'contact_form');
       
       setSubmitStatus({ success: true, message: 'Inquiry sent successfully! We will get back to you soon.' });
       reset();
@@ -55,6 +60,7 @@ const ContactForm: React.FC = () => {
       
       setSubmitStatus({ success: false, message: errorMessage });
     } finally {
+      submitting.current = false;
       setIsSubmitting(false);
     }
   };
@@ -118,7 +124,7 @@ const ContactForm: React.FC = () => {
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div>
+          {product ? <input type="hidden" value="product" {...register('category')} /> : <div>
             <label htmlFor="category" className="block text-gray-700 font-medium mb-2">
               Inquiry Type <span className="text-red-500">*</span>
             </label>
@@ -144,7 +150,7 @@ const ContactForm: React.FC = () => {
                 {errors.category.message}
               </p>
             )}
-          </div>
+          </div>}
           
           <div>
             <label htmlFor="email" className="block text-gray-700 font-medium mb-2">
@@ -212,7 +218,8 @@ const ContactForm: React.FC = () => {
             rows={5}
             className={getInputClassName(!!errors.message)}
             placeholder="How can we help you?"
-            {...register('message', { required: 'Message is required' })}
+            maxLength={messageLimit}
+            {...register('message', { required: 'Message is required', minLength: { value: 10, message: 'Please enter at least 10 characters' }, maxLength: { value: messageLimit, message: `Please use no more than ${messageLimit} characters` } })}
             disabled={isSubmitting}
           ></textarea>
           {errors.message && (

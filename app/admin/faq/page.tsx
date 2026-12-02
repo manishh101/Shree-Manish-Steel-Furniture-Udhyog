@@ -1,5 +1,10 @@
 'use client';
 
+import { useAdminUnsavedChanges } from '@/hooks/useAdminUnsavedChanges';
+import AdminPageLoading from '@/components/admin/AdminPageLoading';
+import AdminPageHeading from '@/components/admin/AdminPageHeading';
+import { QuestionMarkCircleIcon } from '@heroicons/react/24/outline';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { faqAPI, FAQItem } from '@/services/api';
 import { FaSave, FaUndo, FaPlus, FaTrash, FaInfoCircle, FaEye, FaChevronDown, FaChevronUp } from 'react-icons/fa';
@@ -13,14 +18,6 @@ const CATEGORY_LABELS: Record<FAQCategory, string> = {
   payment: 'Payment Methods & Options',
   warranty: 'Warranty & Returns',
   custom_orders: 'Custom Orders & Customization',
-};
-
-const CATEGORY_EMOJIS: Record<FAQCategory, string> = {
-  general: '❓',
-  delivery: '🚚',
-  payment: '💳',
-  warranty: '🛡️',
-  custom_orders: '🔧',
 };
 
 const ALL_CATEGORIES: FAQCategory[] = ['general', 'delivery', 'payment', 'warranty', 'custom_orders'];
@@ -48,6 +45,7 @@ const AdminFAQ = () => {
   const [fetching, setFetching] = useState(true);
   const [message, setMessage] = useState({ text: '', type: '' });
   const [hasChanges, setHasChanges] = useState(false);
+  useAdminUnsavedChanges(hasChanges);
   const [activeCategory, setActiveCategory] = useState<FAQCategory>('general');
   const [collapsedGroups, setCollapsedGroups] = useState<Record<FAQCategory, boolean>>({
     general: false,
@@ -177,22 +175,15 @@ const AdminFAQ = () => {
   const totalFAQs = ALL_CATEGORIES.reduce((sum, cat) => sum + groupedFAQs[cat].length, 0);
 
   if (fetching) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading FAQs...</p>
-        </div>
-      </div>
-    );
+    return <AdminPageLoading />;
   }
 
   return (
-    <div className="p-4 md:p-6 max-w-5xl mx-auto">
+    <div className="admin-page">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">FAQ Manager</h1>
+          <AdminPageHeading />
           <p className="text-gray-600 mt-1">
             Manage all FAQs on the <Link href="/faq" target="_blank" className="text-primary underline">/faq page</Link>.
             Total: <span className="font-semibold">{totalFAQs}</span> FAQs across 5 categories.
@@ -202,6 +193,7 @@ const AdminFAQ = () => {
           <Link
             href="/faq"
             target="_blank"
+            rel="noopener noreferrer"
             className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
           >
             <FaEye /> Preview
@@ -211,21 +203,13 @@ const AdminFAQ = () => {
 
       {/* Status Messages */}
       {message.text && (
-        <div className={`mb-6 p-4 rounded-lg flex items-center gap-2 ${
+        <div role={message.type === 'error' ? 'alert' : 'status'} className={`mb-6 p-4 rounded-lg flex items-center gap-2 ${
           message.type === 'error'
             ? 'bg-red-50 text-red-700 border border-red-200'
             : 'bg-green-50 text-green-700 border border-green-200'
         }`}>
           <FaInfoCircle />
           {message.text}
-        </div>
-      )}
-
-      {/* Unsaved Changes Warning */}
-      {hasChanges && (
-        <div className="mb-6 p-4 rounded-lg bg-yellow-50 text-yellow-700 border border-yellow-200 flex items-center gap-2">
-          <FaInfoCircle />
-          You have unsaved changes
         </div>
       )}
 
@@ -236,15 +220,15 @@ const AdminFAQ = () => {
           const faqs = groupedFAQs[cat];
 
           return (
-            <div key={cat} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+            <div key={cat} id={`faq-group-${cat}`} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
               {/* Category Header */}
               <button
                 type="button"
                 className="w-full flex items-center justify-between px-6 py-4 hover:bg-gray-50 transition-colors"
-                onClick={() => toggleCollapse(cat)}
+                aria-expanded={!isCollapsed} aria-controls={`faq-items-${cat}`} onClick={() => toggleCollapse(cat)}
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-xl">{CATEGORY_EMOJIS[cat]}</span>
+                  <QuestionMarkCircleIcon aria-hidden="true" className="h-5 w-5 text-slate-500" />
                   <div className="text-left">
                     <h2 className="text-lg font-semibold text-gray-800">{CATEGORY_LABELS[cat]}</h2>
                     <span className="text-sm text-gray-500">{faqs.length} FAQs</span>
@@ -255,7 +239,7 @@ const AdminFAQ = () => {
 
               {/* FAQ Items */}
               {!isCollapsed && (
-                <div className="px-6 pb-6 space-y-4 border-t border-gray-100 pt-4">
+                <div id={`faq-items-${cat}`} className="px-6 pb-6 space-y-4 border-t border-gray-100 pt-4">
                   {faqs.length === 0 && (
                     <p className="text-center text-gray-400 py-4">No FAQs in this category yet. Add one below.</p>
                   )}
@@ -265,7 +249,7 @@ const AdminFAQ = () => {
                       <div className="flex justify-between items-center mb-3">
                         <span className="font-medium text-gray-600 text-sm">FAQ #{index + 1}</span>
                         <div className="flex items-center gap-2">
-                          <button
+                          <button aria-label="Move up"
                             type="button"
                             onClick={() => moveFAQ(cat, index, 'up')}
                             disabled={index === 0}
@@ -274,7 +258,7 @@ const AdminFAQ = () => {
                           >
                             <FaChevronUp className="w-3 h-3" />
                           </button>
-                          <button
+                          <button aria-label="Move down"
                             type="button"
                             onClick={() => moveFAQ(cat, index, 'down')}
                             disabled={index === faqs.length - 1}
@@ -283,7 +267,7 @@ const AdminFAQ = () => {
                           >
                             <FaChevronDown className="w-3 h-3" />
                           </button>
-                          <button
+                          <button aria-label="Delete"
                             type="button"
                             onClick={() => removeFAQ(cat, index)}
                             className="text-red-400 hover:text-red-600 transition-colors"
@@ -295,7 +279,7 @@ const AdminFAQ = () => {
                       <div className="space-y-3">
                         <div>
                           <label className="block text-xs font-medium text-gray-500 mb-1">Question</label>
-                          <input
+                          <input aria-label="Question"
                             type="text"
                             value={faq.question}
                             onChange={(e) => handleFAQChange(cat, index, 'question', e.target.value)}
@@ -305,7 +289,7 @@ const AdminFAQ = () => {
                         </div>
                         <div>
                           <label className="block text-xs font-medium text-gray-500 mb-1">Answer</label>
-                          <textarea
+                          <textarea aria-label="Answer"
                             value={faq.answer}
                             onChange={(e) => handleFAQChange(cat, index, 'answer', e.target.value)}
                             className="w-full p-3 border border-gray-300 rounded-lg h-24 focus:ring-2 focus:ring-primary/20 focus:border-primary text-sm resize-y"
@@ -331,7 +315,8 @@ const AdminFAQ = () => {
       </div>
 
       {/* Sticky Action Bar */}
-      <div className="mt-8 flex flex-col sm:flex-row justify-end gap-3 sticky bottom-4 bg-white p-4 rounded-xl shadow-lg border border-gray-200">
+      <div className="admin-save-bar">
+          <p className={`mr-auto flex basis-full items-center gap-2 text-xs sm:basis-auto ${hasChanges ? 'text-amber-700' : 'text-slate-500'}`}><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${hasChanges ? 'bg-amber-400' : 'bg-slate-300'}`} />{hasChanges ? 'Unsaved changes' : 'No pending changes'}</p>
         <button
           type="button"
           onClick={handleReset}

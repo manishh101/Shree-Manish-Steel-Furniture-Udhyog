@@ -4,6 +4,8 @@
  */
 'use client';
 
+import { toast } from 'react-toastify';
+
 import React, { useState, useEffect } from 'react';
 
 interface BrokenLink {
@@ -106,13 +108,13 @@ const BrokenLinksMonitor: React.FC = () => {
       );
       const data = await response.json();
       if (data.success) {
-        alert(`Crawl complete!\nTotal links: ${data.results.totalLinks}\nBroken links: ${data.results.brokenLinks.length}\nValid links: ${data.results.validLinks}`);
+        toast.success(`Crawl complete!\nTotal links: ${data.results.totalLinks}\nBroken links: ${data.results.brokenLinks.length}\nValid links: ${data.results.validLinks}`);
         fetchStats();
         fetchBrokenLinks();
       }
     } catch (error) {
       console.error('Error running crawler:', error);
-      alert('Error running crawler');
+      toast.error('Error running crawler');
     } finally {
       setCrawling(false);
     }
@@ -130,7 +132,7 @@ const BrokenLinksMonitor: React.FC = () => {
       });
       const data = await response.json();
       if (data.success) {
-        alert(`Deleted ${data.deletedCount} old resolved links`);
+        toast.success(`Deleted ${data.deletedCount} old resolved links`);
         fetchStats();
       }
     } catch (error) {

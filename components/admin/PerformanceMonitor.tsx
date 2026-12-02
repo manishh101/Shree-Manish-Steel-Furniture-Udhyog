@@ -106,7 +106,7 @@ export default function PerformanceMonitor() {
   if (metrics.length === 0) {
     return (
       <div className="bg-white rounded-lg shadow p-6">
-        <h2 className="text-2xl font-bold text-gray-800 mb-4">Performance Monitor</h2>
+        <h2 className="text-sm font-semibold text-gray-800 mb-4">Browser measurements</h2>
         <div className="text-center py-8 text-gray-500">
           <p className="mb-2">No performance data available yet.</p>
           <p className="text-sm">Browse the website to collect Core Web Vitals metrics.</p>
@@ -119,7 +119,7 @@ export default function PerformanceMonitor() {
     <div className="bg-white rounded-lg shadow p-6">
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h2 className="text-2xl font-bold text-gray-800">Performance Monitor</h2>
+          <h2 className="text-sm font-semibold text-gray-800">Browser measurements</h2>
           {lastUpdated && (
             <p className="text-sm text-gray-500 mt-1">
               Last updated: {lastUpdated.toLocaleTimeString()}
@@ -145,11 +145,11 @@ export default function PerformanceMonitor() {
             return (
               <div
                 key={metricName}
-                className={`border-2 rounded-lg p-4 ${getRatingColor(metric.rating)}`}
+                className={`border rounded-lg p-4 ${getRatingColor(metric.rating)}`}
               >
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="font-semibold">{metricName}</h4>
-                  <span className="text-2xl">{getRatingEmoji(metric.rating)}</span>
+                  <span className="text-[10px] font-medium">{metric.rating === 'good' ? 'Good' : metric.rating === 'poor' ? 'Poor' : 'Needs attention'}</span>
                 </div>
                 <div className="text-3xl font-bold mb-1">
                   {formatValue(metricName, metric.value)}
@@ -183,7 +183,7 @@ export default function PerformanceMonitor() {
               >
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="font-semibold">{metricName}</h4>
-                  <span className="text-xl">{getRatingEmoji(metric.rating)}</span>
+                  <span className="text-[10px] font-medium">{metric.rating === 'good' ? 'Good' : metric.rating === 'poor' ? 'Poor' : 'Needs attention'}</span>
                 </div>
                 <div className="text-2xl font-bold mb-1">
                   {formatValue(metricName, metric.value)}
@@ -199,7 +199,7 @@ export default function PerformanceMonitor() {
 
       {/* Performance Budget Info */}
       <div className="mt-8 p-4 bg-blue-50 border border-blue-200 rounded-lg">
-        <h4 className="font-semibold text-blue-800 mb-2">📊 Performance Budget Targets</h4>
+        <h4 className="font-semibold text-blue-800 mb-2">Performance targets</h4>
         <ul className="text-sm text-blue-700 space-y-1">
           <li>• LCP: &lt; 2.5 seconds (Good)</li>
           <li>• FID: &lt; 100ms (Good)</li>
@@ -212,7 +212,7 @@ export default function PerformanceMonitor() {
 
       {/* Search Console Link */}
       <div className="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-lg">
-        <h4 className="font-semibold text-gray-800 mb-2">📈 Additional Monitoring</h4>
+        <h4 className="font-semibold text-gray-800 mb-2">Additional monitoring</h4>
         <p className="text-sm text-gray-600 mb-3">
           For field data and real-user metrics, check Google Search Console:
         </p>

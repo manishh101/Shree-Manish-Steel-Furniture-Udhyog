@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import styles from './footer.module.css';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { categoryAPI } from '../services/api';
 import { getCategories as getLocalCategories } from '../utils/categoryData';
@@ -78,8 +79,8 @@ const Footer = () => {
   };
 
   return (
-    <footer className="bg-primary text-white">
-      <div className="container mx-auto py-12">
+    <footer className={`${styles.footer} text-white`}>
+      <div className={`${styles.container} py-12`}>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Logo and About */}
           <div className="md:col-span-1">
@@ -189,6 +190,12 @@ const Footer = () => {
               </li>
               <li>
                 <Link href="/products" className="text-white/80 hover:text-accent transition-colors">Products</Link>
+              </li>
+              <li>
+                <Link href="/catalogue" className="text-white/80 hover:text-accent transition-colors">Catalogue</Link>
+              </li>
+              <li>
+                <Link href="/be-a-dealer" className="text-white/80 hover:text-accent transition-colors">Be a Dealer</Link>
               </li>
               <li>
                 <Link href="/gallery" className="text-white/80 hover:text-accent transition-colors">Gallery</Link>

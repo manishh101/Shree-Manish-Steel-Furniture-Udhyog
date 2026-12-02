@@ -63,19 +63,14 @@ const nextConfig = {
         headers: [
           {
             key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
+            value: process.env.NODE_ENV === 'development'
+              ? 'no-store'
+              : 'public, max-age=3600, must-revalidate',
           },
         ],
       },
-      {
-        source: '/:all*(js|css)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
+      // Next.js manages chunk caching: no-store in development and immutable
+      // only for content-hashed production assets. Public JS/CSS uses its default.
       {
         source: '/:path*',
         headers: [

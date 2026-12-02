@@ -9,7 +9,7 @@ const defaultAboutContent = {
   heroTitle: 'About Our Company',
   heroDescription: 'Shree Manish Steel Furnitry Industry is a leading manufacturer of high-quality steel and wooden furniture in Nepal.',
   storyTitle: 'Our Story',
-  storyImage: '/images/furniture-1.jpg',
+  storyImage: '/images/dealer-almirah-room.webp',
   storyContent: [
     'Founded over a decade ago, Shree Manish Steel Furnitry Industry began with a simple mission: to create high-quality, affordable furniture for Nepali homes and businesses. What started as a small workshop has grown into one of the most trusted furniture manufacturers in the region.',
     'Our journey has been defined by a commitment to craftsmanship, innovation, and customer satisfaction. We take pride in our Nepali heritage and continue to support local communities through employment opportunities and sustainable business practices.',

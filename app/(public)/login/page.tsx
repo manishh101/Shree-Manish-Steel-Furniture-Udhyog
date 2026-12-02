@@ -158,7 +158,7 @@ const LoginPage = () => {
               className="h-20 w-auto"
             />
           </div>
-          <h1 className="text-2xl font-bold text-gray-800 mb-2">Admin Portal</h1>
+          <h1 className="site-form-title text-gray-800 mb-2">Admin Portal</h1>
           <p className="text-gray-600">Welcome to Manish Steel Admin Panel</p>
         </div>
 

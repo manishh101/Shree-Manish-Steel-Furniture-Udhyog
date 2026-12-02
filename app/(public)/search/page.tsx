@@ -186,7 +186,7 @@ function SearchPage() {
               )}
             </nav>
             
-            <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
+            <h1 className="site-content-title text-gray-900">
               {query ? `Search Results for "${query}"` : 'Search Products'}
             </h1>
           </div>

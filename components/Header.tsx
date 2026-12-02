@@ -3,9 +3,10 @@
 import { useState, useEffect, forwardRef, useImperativeHandle } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useSmartScroll } from '../hooks/useSmartScroll';
 import EnhancedSearch from './EnhancedSearch';
+import styles from './header.module.css';
 import { scrollToTop } from '../utils/scrollUtils';
 
 interface HeaderProps {
@@ -17,7 +18,6 @@ const Header = forwardRef<{ toggleMobileMenu: () => void }, HeaderProps>(
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
     const pathname = usePathname();
-    const router = useRouter();
 
     // Use the smart scroll hook for better header behavior
     const isHeaderVisible = useSmartScroll({
@@ -46,19 +46,9 @@ const Header = forwardRef<{ toggleMobileMenu: () => void }, HeaderProps>(
 
     // Add body padding for fixed header on both mobile and desktop
     useEffect(() => {
-      const updateBodyPadding = () => {
-        if (window.innerWidth < 768) {
-          document.body.style.paddingTop = '76px';
-        } else {
-          document.body.style.paddingTop = '64px';
-        }
-      };
-
-      updateBodyPadding();
-      window.addEventListener('resize', updateBodyPadding);
+      document.body.style.paddingTop = '76px';
       
       return () => {
-        window.removeEventListener('resize', updateBodyPadding);
         document.body.style.paddingTop = '0px';
       };
     }, []);
@@ -108,9 +98,9 @@ const Header = forwardRef<{ toggleMobileMenu: () => void }, HeaderProps>(
         }`}
         style={mounted && isMenuOpen ? { transition: 'none' } : undefined}
       >
-        <div className="container mx-auto">
+        <div className={styles.container}>
           {/* Mobile Layout */}
-          <div className="md:hidden flex items-center justify-between py-3">
+          <div className={styles.mobile}>
             {/* Left: Mobile Menu Button */}
             <div className="flex-shrink-0 z-40">
               <button
@@ -153,8 +143,8 @@ const Header = forwardRef<{ toggleMobileMenu: () => void }, HeaderProps>(
           </div>
 
           {/* Desktop Layout */}
-          <div className="hidden md:flex items-center justify-between pt-3 pb-1.5">
-            <div className="flex-shrink-0 z-40 w-64">
+          <div className={styles.desktop}>
+            <div className="flex-shrink-0 z-40">
               <Link href="/" className="flex items-center" onClick={(e) => handleNavLinkClick(e, '/')}>
                 <Image 
                   src="/images/new-logo-1.png" 
@@ -167,35 +157,40 @@ const Header = forwardRef<{ toggleMobileMenu: () => void }, HeaderProps>(
               </Link>
             </div>
 
-            <nav className="flex-grow flex justify-center">
-              <ul className="flex items-center space-x-5">
+            <nav aria-label="Main navigation" className={styles.navigation}>
+              <ul className={styles.links}>
                 <li>
-                  <Link href="/" onClick={(e) => handleNavLinkClick(e, '/')} className={`text-base font-medium uppercase leading-relaxed tracking-tight transition-colors ${isActive('/') ? 'text-primary border-b-2 border-primary' : 'text-gray-700 hover:text-primary'}`}>
+                  <Link href="/" onClick={(e) => handleNavLinkClick(e, '/')} className={`text-sm font-medium uppercase leading-relaxed tracking-tight transition-colors ${isActive('/') ? 'text-primary border-b-2 border-primary' : 'text-gray-700 hover:text-primary'}`}>
                     Home
                   </Link>
                 </li>
                 <li>
-                  <Link href="/products" onClick={(e) => handleNavLinkClick(e, '/products')} className={`text-base font-medium uppercase leading-relaxed tracking-tight transition-colors ${isActive('/products') ? 'text-primary border-b-2 border-primary' : 'text-gray-700 hover:text-primary'}`}>
+                  <Link href="/products" onClick={(e) => handleNavLinkClick(e, '/products')} className={`text-sm font-medium uppercase leading-relaxed tracking-tight transition-colors ${isActive('/products') ? 'text-primary border-b-2 border-primary' : 'text-gray-700 hover:text-primary'}`}>
                     Products
                   </Link>
                 </li>
                 <li>
-                  <Link href="/gallery" onClick={(e) => handleNavLinkClick(e, '/gallery')} className={`text-base font-medium uppercase leading-relaxed tracking-tight transition-colors ${isActive('/gallery') ? 'text-primary border-b-2 border-primary' : 'text-gray-700 hover:text-primary'}`}>
+                  <Link href="/catalogue" onClick={(e) => handleNavLinkClick(e, '/catalogue')} aria-current={isActive('/catalogue') ? 'page' : undefined} className={`text-sm font-medium uppercase leading-relaxed tracking-tight transition-colors ${isActive('/catalogue') ? 'text-primary border-b-2 border-primary' : 'text-gray-700 hover:text-primary'}`}>
+                    Catalogue
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/gallery" onClick={(e) => handleNavLinkClick(e, '/gallery')} className={`text-sm font-medium uppercase leading-relaxed tracking-tight transition-colors ${isActive('/gallery') ? 'text-primary border-b-2 border-primary' : 'text-gray-700 hover:text-primary'}`}>
                     Gallery
                   </Link>
                 </li>
                 <li>
-                  <Link href="/about" onClick={(e) => handleNavLinkClick(e, '/about')} className={`text-base font-medium uppercase leading-relaxed tracking-tight transition-colors ${isActive('/about') ? 'text-primary border-b-2 border-primary' : 'text-gray-700 hover:text-primary'}`}>
+                  <Link href="/about" onClick={(e) => handleNavLinkClick(e, '/about')} className={`text-sm font-medium uppercase leading-relaxed tracking-tight transition-colors ${isActive('/about') ? 'text-primary border-b-2 border-primary' : 'text-gray-700 hover:text-primary'}`}>
                     About
                   </Link>
                 </li>
                 <li>
-                  <Link href="/contact" onClick={(e) => handleNavLinkClick(e, '/contact')} className={`text-base font-medium uppercase leading-relaxed tracking-tight transition-colors ${isActive('/contact') ? 'text-primary border-b-2 border-primary' : 'text-gray-700 hover:text-primary'}`}>
+                  <Link href="/contact" onClick={(e) => handleNavLinkClick(e, '/contact')} className={`text-sm font-medium uppercase leading-relaxed tracking-tight transition-colors ${isActive('/contact') ? 'text-primary border-b-2 border-primary' : 'text-gray-700 hover:text-primary'}`}>
                     Contact us
                   </Link>
                 </li>
                 <li>
-                  <Link href="/custom-order" onClick={(e) => handleNavLinkClick(e, '/custom-order')} className="bg-accent text-primary text-base font-medium uppercase leading-relaxed tracking-tight px-4 py-2 rounded-md hover:bg-accent/80 transition-colors">
+                  <Link href="/custom-order" onClick={(e) => handleNavLinkClick(e, '/custom-order')} className="bg-accent text-primary text-sm font-medium uppercase leading-relaxed tracking-tight px-4 py-2 rounded-md hover:bg-accent/80 transition-colors">
                     Customized Order
                   </Link>
                 </li>
@@ -203,12 +198,20 @@ const Header = forwardRef<{ toggleMobileMenu: () => void }, HeaderProps>(
             </nav>
 
             {/* Search Bar - Right */}
-            <div className="flex-shrink-0 w-64 flex justify-end">
-              <EnhancedSearch 
-                placeholder="Search steel furniture..." 
-                className="w-64"
-                showSuggestions={true}
-              />
+            <div className={styles.actions}>
+              <Link href="/be-a-dealer" onClick={(e) => handleNavLinkClick(e, '/be-a-dealer')} aria-current={isActive('/be-a-dealer') ? 'page' : undefined} className={`site-dealer-link whitespace-nowrap border-l border-gray-200 py-2 pl-4 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-primary ${isActive('/be-a-dealer') ? 'text-primary underline underline-offset-4' : 'text-gray-800 hover:text-primary'}`}>
+                Be a Dealer
+              </Link>
+              <button type="button" onClick={handleMobileSearchButtonClick} className="2xl:hidden flex h-11 w-11 items-center justify-center text-primary focus-visible:ring-2 focus-visible:ring-primary" aria-label="Search products">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+              </button>
+              <div className="hidden 2xl:block w-56">
+                <EnhancedSearch
+                  placeholder="Search products..."
+                  className="w-56"
+                  showSuggestions={true}
+                />
+              </div>
             </div>
           </div>
         </div>

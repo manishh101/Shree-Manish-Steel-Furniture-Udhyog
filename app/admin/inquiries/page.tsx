@@ -1,5 +1,7 @@
 'use client';
 
+import AdminPageHeading from '@/components/admin/AdminPageHeading';
+
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   FaEnvelope, 
@@ -32,8 +34,24 @@ const AdminInquiries = () => {
   const [notificationMessage, setNotificationMessage] = useState('');
   const [showMobileDetails, setShowMobileDetails] = useState(false);
 
-  // Debounce timeout ref
-  const debounceTimeout = useRef<NodeJS.Timeout | null>(null);
+  useEffect(() => {
+    const status = new URLSearchParams(window.location.search).get('status');
+    if (status && ['new', 'read', 'replied', 'archived'].includes(status)) setStatusFilter(status);
+  }, []);
+
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const requestId = useRef(0);
+  const detailRequestId = useRef(0);
+  const detailsRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (window.matchMedia('(min-width: 1024px)').matches) return;
+    if (showMobileDetails) detailsRef.current?.focus();
+    else if (selectedInquiry) document.getElementById(`inquiry-${selectedInquiry._id}`)?.focus();
+  }, [showMobileDetails, selectedInquiry?._id]);
+  useEffect(() => {
+    const timer = setTimeout(() => { setDebouncedSearch(searchQuery.trim()); setCurrentPage(1); }, 350);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
   // Helper function to categorize inquiries based on content
   const categorizeInquiry = (inquiry: Inquiry): string => {
@@ -90,44 +108,32 @@ const AdminInquiries = () => {
 
   // Load inquiries
   const loadInquiries = useCallback(async () => {
+    const request = ++requestId.current;
     try {
       setLoading(true);
       setError('');
-      const response = await inquiryAPI.getAll(currentPage, 10, statusFilter || undefined, searchQuery || undefined);
+      const response = await inquiryAPI.getAll(currentPage, 10, statusFilter || undefined, debouncedSearch || undefined, categoryFilter || undefined);
+      if (request !== requestId.current) return;
       
       if (response.inquiries) {
-        let filteredInquiries = response.inquiries;
-        
-        // Apply client-side category filtering
-        if (categoryFilter) {
-          filteredInquiries = response.inquiries.filter((inquiry: Inquiry) => {
-            const inquiryCategory = categorizeInquiry(inquiry);
-            return inquiryCategory === categoryFilter;
-          });
-        }
-        
+        const filteredInquiries = response.inquiries;
         setInquiries(filteredInquiries);
         setTotalPages(response.totalPages || 1);
         
-        if (filteredInquiries.length === 0 && (statusFilter || categoryFilter)) {
-          setError(`No inquiries found with selected filters.`);
-        } else if (filteredInquiries.length === 0) {
-          setError('No inquiries found. Contact form submissions will appear here.');
-        } else {
-          setError('');
-        }
+        setError('');
       } else {
         setInquiries([]);
         setError('Unable to load inquiries.');
       }
     } catch (err) {
+      if (request !== requestId.current) return;
       console.error('Error loading inquiries:', err);
       setError('Failed to load inquiries. Please try again.');
       setInquiries([]);
     } finally {
-      setLoading(false);
+      if (request === requestId.current) setLoading(false);
     }
-  }, [currentPage, statusFilter, categoryFilter, searchQuery]);
+  }, [currentPage, statusFilter, categoryFilter, debouncedSearch]);
 
   useEffect(() => {
     loadInquiries();
@@ -138,13 +144,6 @@ const AdminInquiries = () => {
     const value = e.target.value;
     setSearchQuery(value);
     
-    if (debounceTimeout.current) {
-      clearTimeout(debounceTimeout.current);
-    }
-    
-    debounceTimeout.current = setTimeout(() => {
-      setCurrentPage(1);
-    }, 500);
   };
 
   // Handle status change
@@ -162,9 +161,7 @@ const AdminInquiries = () => {
         )
       );
       
-      if (selectedInquiry && selectedInquiry._id === id) {
-        setSelectedInquiry(prev => prev ? { ...prev, status: newStatus as Inquiry['status'] } : null);
-      }
+      setSelectedInquiry(prev => prev?._id === id ? { ...prev, status: newStatus as Inquiry['status'] } : prev);
     } catch (err) {
       console.error('Error updating inquiry status:', err);
       setError('Failed to update status. Please try again.');
@@ -198,8 +195,10 @@ const AdminInquiries = () => {
 
   // View inquiry details
   const viewInquiry = async (id: string) => {
+    const request = ++detailRequestId.current;
     try {
       const response = await inquiryAPI.getById(id);
+      if (request !== detailRequestId.current) return;
       setSelectedInquiry(response);
       
       if (response.status === 'new') {
@@ -211,6 +210,7 @@ const AdminInquiries = () => {
         setShowMobileDetails(true);
       }
     } catch (err) {
+      if (request !== detailRequestId.current) return;
       console.error('Error fetching inquiry details:', err);
       // Fallback to local inquiry
       const localInquiry = inquiries.find(i => i._id === id);
@@ -274,7 +274,7 @@ const AdminInquiries = () => {
 
   // Notification component
   const Notification = ({ message }: { message: string }) => (
-    <div className="fixed bottom-4 right-4 z-50">
+    <div role="status" className="fixed bottom-4 right-4 z-50">
       <div className="bg-green-100 border-l-4 border-green-500 text-green-700 px-4 py-2 rounded shadow-md text-sm flex items-center">
         <FaCheck className="h-4 w-4 mr-2" />
         {message}
@@ -283,17 +283,15 @@ const AdminInquiries = () => {
   );
 
   return (
-    <div className="container mx-auto px-3 py-4 sm:px-4 sm:py-6">
+    <div className="admin-page">
       {showNotification && <Notification message={notificationMessage} />}
 
-      <div className="flex items-center justify-between mb-4">
-        <h1 className={`text-lg sm:text-xl font-bold text-primary ${showMobileDetails ? 'hidden sm:block' : ''}`}>
-          Contact Inquiries
-        </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <AdminPageHeading />
         
         {/* Mobile back button */}
         {showMobileDetails && selectedInquiry && (
-          <button
+          <button aria-label="Back to list"
             onClick={() => setShowMobileDetails(false)}
             className="lg:hidden inline-flex items-center px-3 py-1.5 rounded-md bg-gray-100 text-gray-700"
           >
@@ -304,7 +302,7 @@ const AdminInquiries = () => {
         
         <button 
           onClick={loadInquiries}
-          className="bg-blue-600 text-white px-3 py-2 rounded-md hover:bg-blue-700 transition-colors flex items-center text-sm"
+          className="admin-button-secondary bg-blue-600 text-white px-3 py-2 rounded-md hover:bg-blue-700 transition-colors flex items-center text-sm"
           disabled={loading}
         >
           <FaSync className={`mr-2 ${loading ? 'animate-spin' : ''}`} />
@@ -324,16 +322,17 @@ const AdminInquiries = () => {
         <div className="relative mb-3">
           <input
             type="text"
-            placeholder="Search inquiries..."
+            aria-label="Search inquiries" placeholder="Search inquiries..."
             value={searchQuery}
             onChange={handleSearchChange}
             className="w-full border border-gray-200 rounded-lg px-4 py-2 text-sm pl-10 pr-10 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-opacity-30"
           />
           <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
           {searchQuery && (
-            <button 
+            <button aria-label="Close"
               onClick={() => {
                 setSearchQuery('');
+                setDebouncedSearch('');
                 setCurrentPage(1);
               }}
               className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
@@ -348,8 +347,8 @@ const AdminInquiries = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {/* Status Filter */}
             <div>
-              <label className="text-xs font-medium text-gray-700 mb-1 block">Status</label>
-              <select
+              <label htmlFor="inquiries-field-1" className="text-xs font-medium text-gray-700 mb-1 block">Status</label>
+              <select id="inquiries-field-1"
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value);
@@ -367,8 +366,8 @@ const AdminInquiries = () => {
             
             {/* Category Filter */}
             <div>
-              <label className="text-xs font-medium text-gray-700 mb-1 block">Category</label>
-              <select
+              <label htmlFor="inquiries-field-2" className="text-xs font-medium text-gray-700 mb-1 block">Category</label>
+              <select id="inquiries-field-2"
                 value={categoryFilter}
                 onChange={(e) => {
                   setCategoryFilter(e.target.value);
@@ -392,7 +391,7 @@ const AdminInquiries = () => {
               {statusFilter && (
                 <span className="inline-flex items-center px-2 py-1 rounded-full bg-blue-100 text-xs text-blue-800 border border-blue-200">
                   Status: {statusFilter}
-                  <button onClick={() => { setStatusFilter(''); setCurrentPage(1); }} className="ml-1">
+                  <button aria-label="Close" onClick={() => { setStatusFilter(''); setCurrentPage(1); }} className="ml-1">
                     <FaTimes className="h-3 w-3" />
                   </button>
                 </span>
@@ -400,7 +399,7 @@ const AdminInquiries = () => {
               {categoryFilter && (
                 <span className="inline-flex items-center px-2 py-1 rounded-full bg-purple-100 text-xs text-purple-800 border border-purple-200">
                   Category: {getCategoryDisplayLabel(categoryFilter)}
-                  <button onClick={() => { setCategoryFilter(''); setCurrentPage(1); }} className="ml-1">
+                  <button aria-label="Close" onClick={() => { setCategoryFilter(''); setCurrentPage(1); }} className="ml-1">
                     <FaTimes className="h-3 w-3" />
                   </button>
                 </span>
@@ -408,7 +407,7 @@ const AdminInquiries = () => {
               {searchQuery && (
                 <span className="inline-flex items-center px-2 py-1 rounded-full bg-gray-100 text-xs text-gray-800 border border-gray-200">
                   Search: {searchQuery}
-                  <button onClick={() => { setSearchQuery(''); setCurrentPage(1); }} className="ml-1">
+                  <button aria-label="Close" onClick={() => { setSearchQuery(''); setCurrentPage(1); }} className="ml-1">
                     <FaTimes className="h-3 w-3" />
                   </button>
                 </span>
@@ -451,6 +450,8 @@ const AdminInquiries = () => {
                   return (
                     <div 
                       key={inquiry._id} 
+                      id={`inquiry-${inquiry._id}`} role="button" tabIndex={0} aria-label={`Read message from ${inquiry.name}`} aria-pressed={selectedInquiry?._id === inquiry._id}
+                      onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); viewInquiry(inquiry._id); } }}
                       className={`p-3 border-b cursor-pointer hover:bg-gray-50 transition-colors ${
                         selectedInquiry?._id === inquiry._id ? 'bg-blue-50 border-l-4 border-l-primary' : ''
                       } ${inquiry.status === 'new' ? 'bg-primary/5' : ''}`}
@@ -497,7 +498,7 @@ const AdminInquiries = () => {
             {/* Pagination */}
             {totalPages > 1 && (
               <div className="flex justify-center items-center py-3 border-t bg-gray-50">
-                <button
+                <button aria-label="Previous"
                   onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
                   disabled={currentPage === 1}
                   className="p-1.5 rounded hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -509,7 +510,7 @@ const AdminInquiries = () => {
                   {currentPage} / {totalPages}
                 </span>
                 
-                <button
+                <button aria-label="Next"
                   onClick={() => setCurrentPage(prev => Math.min(prev + 1, totalPages))}
                   disabled={currentPage === totalPages}
                   className="p-1.5 rounded hover:bg-gray-200 disabled:opacity-40 disabled:cursor-not-allowed"
@@ -524,10 +525,10 @@ const AdminInquiries = () => {
         {/* Inquiry Details */}
         <div className={`lg:col-span-2 ${showMobileDetails ? '' : 'hidden lg:block'}`}>
           {selectedInquiry ? (
-            <div className="bg-white rounded-lg shadow-md p-4 sm:p-6 h-full flex flex-col">
+            <div ref={detailsRef} tabIndex={-1} aria-label="Inquiry details" className="bg-white rounded-lg shadow-md p-4 sm:p-6 h-full flex flex-col">
               {/* Mobile header */}
               <div className="lg:hidden flex items-center justify-between mb-4">
-                <button 
+                <button aria-label="Back to list"
                   onClick={() => setShowMobileDetails(false)}
                   className="p-2 rounded-full bg-gray-100"
                 >
@@ -540,7 +541,7 @@ const AdminInquiries = () => {
                   </span>
                   
                   <div className="flex">
-                    <button 
+                    <button aria-label="Previous"
                       onClick={() => {
                         const currentIndex = inquiries.findIndex(i => i._id === selectedInquiry._id);
                         if (currentIndex > 0) {
@@ -552,7 +553,7 @@ const AdminInquiries = () => {
                     >
                       <FaChevronLeft className="h-4 w-4 text-gray-500" />
                     </button>
-                    <button 
+                    <button aria-label="Next"
                       onClick={() => {
                         const currentIndex = inquiries.findIndex(i => i._id === selectedInquiry._id);
                         if (currentIndex < inquiries.length - 1) {
@@ -581,7 +582,7 @@ const AdminInquiries = () => {
                       <FaEnvelope className="h-4 w-4 mr-2 text-gray-400" />
                       {selectedInquiry.email}
                     </a>
-                    <button
+                    <button aria-label="Copy email"
                       onClick={() => copyToClipboard(selectedInquiry.email, 'Email')}
                       className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-gray-200 rounded"
                       title="Copy email"
@@ -596,7 +597,7 @@ const AdminInquiries = () => {
                         <FaPhone className="h-4 w-4 mr-2 text-gray-400" />
                         {selectedInquiry.phone}
                       </a>
-                      <button
+                      <button aria-label="Copy phone"
                         onClick={() => copyToClipboard(selectedInquiry.phone!, 'Phone')}
                         className="ml-2 opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-gray-200 rounded"
                         title="Copy phone"

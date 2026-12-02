@@ -15,11 +15,14 @@ export async function GET(request: NextRequest) {
     await connectDB();
 
     const { searchParams } = new URL(request.url);
-    const page = Math.max(1, parseInt(searchParams.get('page') || '1'));
-    const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '20')));
+    const page = Math.max(1, (parseInt(searchParams.get('page') || '1') || 1));
+    const limit = Math.min(100, Math.max(1, (parseInt(searchParams.get('limit') || '20') || 20)));
     const search = searchParams.get('search');
     const category = searchParams.get('category');
     const featured = searchParams.get('featured');
+    const visibility = searchParams.get('visibility');
+    const sort = searchParams.get('sort');
+    const ordering: Record<string, 1 | -1> = sort === 'name-asc' ? { name: 1, _id: 1 } : sort === 'name-desc' ? { name: -1, _id: -1 } : { dateAdded: -1, _id: -1 };
 
     // Build query with safe parameters
     const query: Record<string, unknown> = {};
@@ -27,7 +30,9 @@ export async function GET(request: NextRequest) {
     // Fix MongoDB injection vulnerability
     if (search) {
       const escapedSearch = escapeRegex(search);
-      query.$text = { $search: escapedSearch };
+      query.$or = ['name', 'category', 'subcategory'].map(field => ({
+        [field]: { $regex: escapedSearch, $options: 'i' }
+      }));
     }
     
     if (category) {
@@ -38,13 +43,16 @@ export async function GET(request: NextRequest) {
       query.featured = true;
     }
 
+    if (visibility === 'hidden') query.isAvailable = false;
+    else if (visibility === 'visible') query.isAvailable = { $ne: false };
+
     const skip = (page - 1) * limit;
 
     const [rawProducts, totalProducts] = await Promise.all([
       Product.find(query)
         .populate('categoryId', 'name')
         .populate('subcategoryId', 'name')
-        .sort({ dateAdded: -1 })
+        .sort(ordering)
         .skip(skip)
         .limit(limit)
         .lean(),
@@ -69,7 +77,9 @@ export async function GET(request: NextRequest) {
         totalProducts
       },
       {
-        headers: createCachedResponse('PRODUCTS'),
+        headers: getUserFromRequest(request)?.role === 'admin'
+          ? { 'Cache-Control': 'private, no-store' }
+          : createCachedResponse('PRODUCTS'),
       }
     );
   } catch (error) {
@@ -137,6 +147,12 @@ export async function POST(request: NextRequest) {
       image: data.image,
       images: data.images || [],
       features: data.features || [],
+      faqs: data.faqs || [],
+      slug: data.slug || undefined,
+      metaTitle: data.metaTitle || undefined,
+      metaDescription: data.metaDescription || undefined,
+      focusKeywords: data.focusKeywords || [],
+      dualKeywords: data.dualKeywords || [],
       specifications: data.specifications || {},
       deliveryInformation: data.deliveryInformation || {},
       dimensions: data.dimensions || {},

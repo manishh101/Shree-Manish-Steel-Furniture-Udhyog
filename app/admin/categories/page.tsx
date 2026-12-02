@@ -1,6 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import AdminTabs from '@/components/admin/AdminTabs';
+import AdminDialog from '@/components/admin/AdminDialog';
+import AdminPageHeading from '@/components/admin/AdminPageHeading';
+
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { categoryAPI, Category, subcategoryAPI, Subcategory } from '@/services/api';
 import {
   FaPencilAlt,
@@ -40,6 +44,8 @@ const AdminCategories = () => {
     dualKeywords: [] as Array<{ formal: string; colloquial: string }>,
     faqs: [] as Array<{ question: string; answer: string }>
   });
+  const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
   const [keywordInput, setKeywordInput] = useState('');
   const [showSEOFields, setShowSEOFields] = useState(false);
   const [categoryActiveTab, setCategoryActiveTab] = useState<'general' | 'seo' | 'faq'>('general');
@@ -56,10 +62,7 @@ const AdminCategories = () => {
       setError('');
 
       // Get all categories
-      const categoriesData = await categoryAPI.getAll();
-
-      // Get all subcategories
-      const subcategoriesData = await subcategoryAPI.getAll();
+      const [categoriesData, subcategoriesData] = await Promise.all([categoryAPI.getAll(), subcategoryAPI.getAll()]);
 
       // Merge subcategories into categories
       const categoriesWithSubs = categoriesData.map((category: Category) => ({
@@ -256,6 +259,7 @@ const AdminCategories = () => {
   // Form Submit Handlers
   const handleCategorySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingRef.current) return;
     setError('');
 
     if (!categoryFormData.name.trim()) {
@@ -263,6 +267,8 @@ const AdminCategories = () => {
       return;
     }
 
+    savingRef.current = true;
+    setSaving(true);
     try {
       if (editingCategory) {
         await categoryAPI.update(editingCategory._id, categoryFormData);
@@ -274,11 +280,15 @@ const AdminCategories = () => {
     } catch (err) {
       console.error('Error saving category:', err);
       setError(`Failed to save category: ${err instanceof Error ? err.message : 'Unknown error'}`);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
   const handleSubcategorySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingRef.current) return;
     setError('');
 
     if (!subcategoryFormData.name.trim()) {
@@ -291,6 +301,8 @@ const AdminCategories = () => {
       return;
     }
 
+    savingRef.current = true;
+    setSaving(true);
     try {
       const data = {
         ...subcategoryFormData,
@@ -307,6 +319,9 @@ const AdminCategories = () => {
     } catch (err) {
       console.error('Error saving subcategory:', err);
       setError(`Failed to save subcategory: ${err instanceof Error ? err.message : 'Unknown error'}`);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   };
 
@@ -446,13 +461,13 @@ const AdminCategories = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="admin-page">
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-3">
-        <h1 className="text-xl sm:text-2xl font-bold text-primary">Manage Categories</h1>
+        <AdminPageHeading />
         <div className="flex gap-2">
           <button
             onClick={loadCategories}
-            className="bg-blue-600 text-white px-3 py-2 rounded-md hover:bg-blue-700 transition-colors flex items-center text-sm"
+            className="admin-button-secondary bg-blue-600 text-white px-3 py-2 rounded-md hover:bg-blue-700 transition-colors flex items-center text-sm"
             disabled={loading}
           >
             <FaSync className={`mr-2 ${loading ? 'animate-spin' : ''}`} />
@@ -471,7 +486,7 @@ const AdminCategories = () => {
       {error && (
         <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative mb-4 flex items-center justify-between">
           <span>{error}</span>
-          <button onClick={() => setError('')} className="text-red-700 hover:text-red-900">
+          <button aria-label="Close" onClick={() => setError('')} className="text-red-700 hover:text-red-900">
             <FaTimes className="h-5 w-5" />
           </button>
         </div>
@@ -506,7 +521,7 @@ const AdminCategories = () => {
                             {...provided.draggableProps}
                             className="bg-white border border-slate-100 shadow-sm hover:shadow-md hover:border-slate-200/80 rounded-2xl transition-all duration-300 overflow-hidden"
                           >
-                            <div className="p-4 flex items-center justify-between gap-4">
+                            <div className="p-4 flex flex-wrap items-center justify-between gap-4">
                               <div className="flex items-center gap-3">
                                 {/* Drag Handle */}
                                 <div 
@@ -518,9 +533,9 @@ const AdminCategories = () => {
                                 </div>
 
                                 {/* Toggle Expand */}
-                                <button
+                                <button aria-label={expandedCategories[category._id] ? "Collapse Subcategories" : "Expand Subcategories"}
                                   type="button"
-                                  onClick={() => toggleCategoryExpansion(category._id)}
+                                  aria-expanded={!!expandedCategories[category._id]} onClick={() => toggleCategoryExpansion(category._id)}
                                   className="p-1.5 text-slate-400 hover:text-slate-600 bg-slate-50 hover:bg-slate-100 rounded-lg transition-colors"
                                   title={expandedCategories[category._id] ? "Collapse Subcategories" : "Expand Subcategories"}
                                 >
@@ -533,17 +548,14 @@ const AdminCategories = () => {
 
                                 {/* Category Title & Badges */}
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span 
+                                  <button type="button" aria-expanded={!!expandedCategories[category._id]}
                                     onClick={() => toggleCategoryExpansion(category._id)}
-                                    className="font-bold text-slate-800 text-base md:text-lg hover:text-primary transition-colors cursor-pointer"
+                                    className="font-semibold break-words text-left text-slate-800 text-sm hover:text-primary transition-colors cursor-pointer"
                                   >
                                     {category.name}
-                                  </span>
+                                  </button>
                                   <span className="inline-flex items-center text-xs bg-slate-50 text-slate-600 font-semibold px-2 py-0.5 rounded-full border border-slate-100">
-                                    {category.subcategories?.length || 0} subcategories
-                                  </span>
-                                  <span className="bg-primary/10 text-primary border border-primary/20 text-xs font-bold px-2 py-0.5 rounded-full">
-                                    Rank: {category.displayOrder || 0}
+                                    {category.subcategories?.length || 0} {category.subcategories?.length === 1 ? 'subcategory' : 'subcategories'}
                                   </span>
                                   {category.faqs && category.faqs.length > 0 && (
                                     <span className="bg-emerald-50 text-emerald-700 border border-emerald-100 text-xs font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
@@ -556,7 +568,7 @@ const AdminCategories = () => {
 
                               {/* Action Buttons */}
                               <div className="flex items-center gap-2">
-                                <button
+                                <button aria-label="Add Subcategory"
                                   type="button"
                                   onClick={() => openAddSubcategoryModal(category._id)}
                                   className="text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 p-2 rounded-xl border border-transparent hover:border-emerald-100 transition-all"
@@ -564,7 +576,7 @@ const AdminCategories = () => {
                                 >
                                   <FaPlusCircle className="h-4 w-4" />
                                 </button>
-                                <button
+                                <button aria-label="Edit Category"
                                   type="button"
                                   onClick={() => openEditCategoryModal(category)}
                                   className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 p-2 rounded-xl border border-transparent hover:border-blue-100 transition-all"
@@ -572,7 +584,7 @@ const AdminCategories = () => {
                                 >
                                   <FaPencilAlt className="h-4 w-4" />
                                 </button>
-                                <button
+                                <button aria-label="Delete Category"
                                   type="button"
                                   onClick={() => handleDeleteCategory(category._id)}
                                   className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 p-2 rounded-xl border border-transparent hover:border-rose-100 transition-all"
@@ -620,13 +632,10 @@ const AdminCategories = () => {
                                                       <FaGripVertical className="h-3 w-3" />
                                                     </div>
                                                     <span className="text-sm font-semibold text-slate-700">{subcategory.name}</span>
-                                                    <span className="text-[10px] bg-slate-100 text-slate-500 font-bold px-1.5 py-0.5 rounded border border-slate-200/20">
-                                                      Rank: {subcategory.displayOrder || 0}
-                                                    </span>
                                                   </div>
                                                   
                                                   <div className="flex items-center gap-1.5">
-                                                    <button
+                                                    <button aria-label="Edit Subcategory"
                                                       type="button"
                                                       onClick={() => openEditSubcategoryModal(category._id, subcategory)}
                                                       className="text-blue-600 hover:text-blue-700 hover:bg-blue-50 p-1.5 rounded-lg transition-all"
@@ -634,7 +643,7 @@ const AdminCategories = () => {
                                                     >
                                                       <FaPencilAlt className="h-3.5 w-3.5" />
                                                     </button>
-                                                    <button
+                                                    <button aria-label="Delete Subcategory"
                                                       type="button"
                                                       onClick={() => handleDeleteSubcategory(subcategory._id)}
                                                       className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 p-1.5 rounded-lg transition-all"
@@ -670,7 +679,7 @@ const AdminCategories = () => {
 
       {/* Category Modal */}
       {isCategoryModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
+        <AdminDialog label="Category editor" onClose={() => { if (!saving) closeCategoryModal(); }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50 overflow-y-auto">
           <div className="bg-white rounded-2xl w-full max-w-2xl shadow-2xl border border-slate-100 flex flex-col max-h-[90vh] overflow-hidden animate-fadeIn scale-100 my-8">
             {/* Sticky Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-white">
@@ -684,61 +693,17 @@ const AdminCategories = () => {
                   </p>
                 )}
               </div>
-              <button 
+              <button aria-label="Close"
                 type="button"
-                onClick={closeCategoryModal} 
-                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-full transition-all hover:rotate-90 duration-200"
+                disabled={saving} onClick={closeCategoryModal}
+                className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-50 rounded-full transition-all  duration-200"
               >
                 <FaTimes className="h-5 w-5" />
               </button>
             </div>
 
             {/* Tab Navigation */}
-            <div className="flex border-b border-slate-100 bg-slate-50/50 px-4">
-              <button
-                type="button"
-                onClick={() => setCategoryActiveTab('general')}
-                className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-all ${
-                  categoryActiveTab === 'general'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <FaFileAlt className="h-4 w-4" />
-                <span>General Info</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setCategoryActiveTab('seo')}
-                className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-all ${
-                  categoryActiveTab === 'seo'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <FaSearch className="h-4 w-4" />
-                <span>SEO Settings</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setCategoryActiveTab('faq')}
-                className={`flex items-center gap-2 px-4 py-3 text-sm font-semibold border-b-2 transition-all ${
-                  categoryActiveTab === 'faq'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-slate-500 hover:text-slate-800'
-                }`}
-              >
-                <FaQuestionCircle className="h-4 w-4" />
-                <span>Category FAQs</span>
-                {categoryFormData.faqs.length > 0 && (
-                  <span className={`text-xs px-1.5 py-0.5 rounded-full font-bold ${
-                    categoryActiveTab === 'faq' ? 'bg-primary text-white' : 'bg-slate-200 text-slate-700'
-                  }`}>
-                    {categoryFormData.faqs.length}
-                  </span>
-                )}
-              </button>
-            </div>
+            <div className="px-5 pt-4"><AdminTabs value={categoryActiveTab} onChange={value => setCategoryActiveTab(value as 'general' | 'seo' | 'faq')} label="Category editor" items={[{ id: 'general', label: 'Details' }, { id: 'seo', label: 'Search appearance' }, { id: 'faq', label: 'FAQs' }]} /></div>
 
             {/* Form & Content Area */}
             <form onSubmit={handleCategorySubmit} className="flex flex-col flex-1 overflow-hidden">
@@ -757,7 +722,7 @@ const AdminCategories = () => {
                       <label htmlFor="categoryName" className="block text-sm font-semibold text-slate-700 mb-1.5">
                         Category Name <span className="text-red-500">*</span>
                       </label>
-                      <input
+                      <input aria-label="Category Name"
                         type="text"
                         id="categoryName"
                         value={categoryFormData.name}
@@ -835,7 +800,7 @@ const AdminCategories = () => {
                           {getMetaTitleLength()}/60 {getMetaTitleLength() >= 50 && getMetaTitleLength() <= 60 ? '✓' : ''}
                         </span>
                       </div>
-                      <input
+                      <input aria-label="e.g. Steel Furniture | Almirahs & Wardrobes"
                         type="text"
                         value={categoryFormData.metaTitle}
                         onChange={(e) => setCategoryFormData(prev => ({ ...prev, metaTitle: e.target.value }))}
@@ -857,7 +822,7 @@ const AdminCategories = () => {
                           {getMetaDescriptionLength()}/160 {getMetaDescriptionLength() >= 140 && getMetaDescriptionLength() <= 160 ? '✓' : ''}
                         </span>
                       </div>
-                      <textarea
+                      <textarea aria-label="Explore premium steel furniture. Free delivery, 10-year warranty. Shop almirahs, beds, tables."
                         value={categoryFormData.metaDescription}
                         onChange={(e) => setCategoryFormData(prev => ({ ...prev, metaDescription: e.target.value }))}
                         className="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-slate-50/50 text-slate-700 text-sm leading-relaxed"
@@ -871,7 +836,7 @@ const AdminCategories = () => {
                     <div>
                       <label className="block text-sm font-semibold text-slate-700 mb-1.5">Focus Keywords</label>
                       <div className="flex gap-2 mb-3">
-                        <input
+                        <input aria-label="Type keyword and press Enter"
                           type="text"
                           value={keywordInput}
                           onChange={(e) => setKeywordInput(e.target.value)}
@@ -879,7 +844,7 @@ const AdminCategories = () => {
                           className="flex-1 px-4 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary bg-slate-50/50 text-sm"
                           placeholder="Type keyword and press Enter"
                         />
-                        <button
+                        <button aria-label="Add item"
                           type="button"
                           onClick={addKeyword}
                           className="px-4 py-2 bg-primary text-white rounded-xl hover:bg-primary/90 transition-all font-semibold flex items-center justify-center"
@@ -892,7 +857,7 @@ const AdminCategories = () => {
                           {categoryFormData.focusKeywords.map((keyword, index) => (
                             <span key={index} className="inline-flex items-center gap-1.5 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-semibold border border-blue-100">
                               {keyword}
-                              <button type="button" onClick={() => removeKeyword(index)} className="hover:text-blue-900 focus:outline-none">
+                              <button aria-label="Close" type="button" onClick={() => removeKeyword(index)} className="hover:text-blue-900 focus:outline-none">
                                 <FaTimes className="h-3 w-3" />
                               </button>
                             </span>
@@ -929,7 +894,7 @@ const AdminCategories = () => {
                         <div className="space-y-3 max-h-52 overflow-y-auto pr-1">
                           {categoryFormData.dualKeywords.map((pair, index) => (
                             <div key={index} className="flex gap-2 items-center bg-slate-50 p-2.5 rounded-xl border border-slate-100">
-                              <input
+                              <input aria-label="Formal (e.g. Almirah)"
                                 type="text"
                                 value={pair.formal}
                                 onChange={(e) => updateDualKeyword(index, 'formal', e.target.value)}
@@ -937,14 +902,14 @@ const AdminCategories = () => {
                                 placeholder="Formal (e.g. Almirah)"
                               />
                               <span className="text-slate-400 text-xs font-semibold">→</span>
-                              <input
+                              <input aria-label="Colloquial (e.g. Daraj)"
                                 type="text"
                                 value={pair.colloquial}
                                 onChange={(e) => updateDualKeyword(index, 'colloquial', e.target.value)}
                                 className="flex-1 px-3 py-1.5 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:border-primary"
                                 placeholder="Colloquial (e.g. Daraj)"
                               />
-                              <button
+                              <button aria-label="Remove Pair"
                                 type="button"
                                 onClick={() => removeDualKeyword(index)}
                                 className="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
@@ -991,7 +956,7 @@ const AdminCategories = () => {
                               <span className="text-xs font-bold text-slate-500 uppercase tracking-wider bg-slate-100 px-2 py-0.5 rounded">
                                 FAQ #{index + 1}
                               </span>
-                              <button
+                              <button aria-label="Remove FAQ"
                                 type="button"
                                 onClick={() => removeFAQ(index)}
                                 className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all"
@@ -1002,7 +967,7 @@ const AdminCategories = () => {
                             </div>
                             <div>
                               <label className="block text-xs font-semibold text-slate-600 mb-1">Question</label>
-                              <input
+                              <input aria-label="Question"
                                 type="text"
                                 value={faq.question}
                                 onChange={(e) => updateFAQ(index, 'question', e.target.value)}
@@ -1013,7 +978,7 @@ const AdminCategories = () => {
                             </div>
                             <div>
                               <label className="block text-xs font-semibold text-slate-600 mb-1">Answer</label>
-                              <textarea
+                              <textarea aria-label="Answer"
                                 value={faq.answer}
                                 onChange={(e) => updateFAQ(index, 'answer', e.target.value)}
                                 className="w-full px-3.5 py-2 border border-slate-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary text-slate-700 leading-relaxed"
@@ -1034,42 +999,43 @@ const AdminCategories = () => {
               <div className="flex justify-end space-x-3 px-6 py-4 border-t border-slate-100 bg-white">
                 <button
                   type="button"
-                  onClick={closeCategoryModal}
+                  disabled={saving} onClick={closeCategoryModal}
                   className="px-5 py-2.5 text-sm font-semibold text-slate-600 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-all"
                 >
                   Cancel
                 </button>
                 <button
-                  type="submit"
+                  disabled={saving} type="submit"
                   className="px-5 py-2.5 bg-primary hover:bg-primary/95 text-white text-sm font-semibold rounded-xl hover:shadow-lg hover:shadow-primary/25 flex items-center transition-all"
                 >
                   <FaCheck className="h-4 w-4 mr-2" />
-                  <span>{editingCategory ? 'Save Changes' : 'Create Category'}</span>
+                  <span>{saving ? 'Saving…' : editingCategory ? 'Save changes' : 'Create category'}</span>
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </AdminDialog>
       )}
 
       {/* Subcategory Modal */}
       {isSubcategoryModalOpen && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <AdminDialog label="Subcategory editor" onClose={() => { if (!saving) closeSubcategoryModal(); }} className="fixed inset-0 bg-slate-950/40 flex items-center justify-center p-4 z-50">
           <div className="bg-white rounded-lg w-full max-w-md">
             <div className="flex items-center justify-between p-4 border-b">
               <h2 className="text-lg font-semibold">
                 {editingSubcategory ? 'Edit Subcategory' : 'Add Subcategory'}
               </h2>
-              <button onClick={closeSubcategoryModal} className="text-gray-500 hover:text-gray-700">
+              <button aria-label="Close" disabled={saving} onClick={closeSubcategoryModal} className="text-gray-500 hover:text-gray-700">
                 <FaTimes className="h-5 w-5" />
               </button>
             </div>
             <form onSubmit={handleSubcategorySubmit} className="p-4">
+              {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">{error}</p>}
               <div className="mb-4">
                 <label htmlFor="subcategoryName" className="block text-sm font-medium text-gray-700 mb-1">
                   Subcategory Name *
                 </label>
-                <input
+                <input aria-label="Subcategory Name"
                   type="text"
                   id="subcategoryName"
                   value={subcategoryFormData.name}
@@ -1082,7 +1048,7 @@ const AdminCategories = () => {
                 <label htmlFor="subcategoryDescription" className="block text-sm font-medium text-gray-700 mb-1">
                   Description
                 </label>
-                <textarea
+                <textarea aria-label="Description"
                   id="subcategoryDescription"
                   value={subcategoryFormData.description}
                   onChange={(e) => setSubcategoryFormData(prev => ({ ...prev, description: e.target.value }))}
@@ -1094,22 +1060,22 @@ const AdminCategories = () => {
               <div className="flex justify-end space-x-3">
                 <button
                   type="button"
-                  onClick={closeSubcategoryModal}
+                  disabled={saving} onClick={closeSubcategoryModal}
                   className="px-4 py-2 text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200"
                 >
                   Cancel
                 </button>
                 <button
-                  type="submit"
+                  disabled={saving} type="submit"
                   className="px-4 py-2 bg-primary text-white rounded-md hover:bg-primary/90 flex items-center"
                 >
                   <FaCheck className="h-4 w-4 mr-2" />
-                  {editingSubcategory ? 'Update' : 'Create'}
+                  {saving ? 'Saving…' : editingSubcategory ? 'Update' : 'Create'}
                 </button>
               </div>
             </form>
           </div>
-        </div>
+        </AdminDialog>
       )}
     </div>
   );

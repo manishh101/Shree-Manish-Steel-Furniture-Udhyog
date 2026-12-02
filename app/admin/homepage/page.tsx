@@ -1,5 +1,12 @@
 'use client';
 
+import { useAdminSection } from '@/hooks/useAdminSection';
+import ToggleSwitch from '@/components/admin/AdminToggle';
+import AdminTabs from '@/components/admin/AdminTabs';
+import { useAdminUnsavedChanges } from '@/hooks/useAdminUnsavedChanges';
+import AdminPageLoading from '@/components/admin/AdminPageLoading';
+import AdminPageHeading from '@/components/admin/AdminPageHeading';
+
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { homepageAPI, HomepageData, HomepageFeature } from '@/services/api';
 import { FaEye, FaSave, FaUndo, FaPlus, FaTrash, FaImage, FaInfoCircle, FaUpload, FaSpinner } from 'react-icons/fa';
@@ -49,7 +56,8 @@ const AdminHomepage = () => {
   const [fetching, setFetching] = useState(true);
   const [message, setMessage] = useState({ text: '', type: '' });
   const [hasChanges, setHasChanges] = useState(false);
-  const [activeTab, setActiveTab] = useState('hero');
+  useAdminUnsavedChanges(hasChanges);
+  const [activeTab, setActiveTab] = useAdminSection('hero', ['hero', 'features', 'cta', 'sections', 'seo']);
   const [uploadingImage, setUploadingImage] = useState(false);
 
   // File input refs
@@ -236,42 +244,22 @@ const AdminHomepage = () => {
     { id: 'seo', label: 'SEO', icon: '' },
   ];
 
-  const ToggleSwitch = ({ enabled, onChange, label }: { enabled: boolean; onChange: () => void; label: string }) => (
-    <div className="flex items-center gap-3">
-      <button
-        type="button"
-        onClick={onChange}
-        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${enabled ? 'bg-green-500' : 'bg-gray-300'}`}
-      >
-        <span className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${enabled ? 'translate-x-6' : 'translate-x-1'}`} />
-      </button>
-      <span className="text-sm text-gray-700">{label}</span>
-    </div>
-  );
-
   if (fetching) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading homepage data...</p>
-        </div>
-      </div>
-    );
+    return <AdminPageLoading />;
   }
 
   return (
-    <div className="p-4 md:p-6 max-w-6xl mx-auto">
+    <div className="admin-page">
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-gray-800">Homepage Management</h1>
-          <p className="text-gray-600 mt-1">Customize your homepage content and sections</p>
+          <AdminPageHeading />
         </div>
         <div className="flex gap-2">
           <Link
             href="/"
             target="_blank"
+            rel="noopener noreferrer"
             className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
           >
             <FaEye /> Preview
@@ -281,39 +269,15 @@ const AdminHomepage = () => {
 
       {/* Status Messages */}
       {message.text && (
-        <div className={`mb-6 p-4 rounded-lg flex items-center gap-2 ${message.type === 'error' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-green-50 text-green-700 border border-green-200'
+        <div role={message.type === 'error' ? 'alert' : 'status'} className={`mb-6 p-4 rounded-lg flex items-center gap-2 ${message.type === 'error' ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-green-50 text-green-700 border border-green-200'
           }`}>
           <FaInfoCircle />
           {message.text}
         </div>
       )}
 
-      {/* Unsaved Changes Warning */}
-      {hasChanges && (
-        <div className="mb-6 p-4 rounded-lg bg-yellow-50 text-yellow-700 border border-yellow-200 flex items-center gap-2">
-          <FaInfoCircle />
-          You have unsaved changes
-        </div>
-      )}
-
       {/* Tab Navigation */}
-      <div className="mb-6 border-b border-gray-200 overflow-x-auto">
-        <nav className="flex gap-1 min-w-max">
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors ${activeTab === tab.id
-                ? 'border-b-2 border-primary text-primary bg-primary/5'
-                : 'text-gray-600 hover:text-gray-800 hover:bg-gray-50'
-                }`}
-            >
-              <span className="mr-2">{tab.icon}</span>
-              {tab.label}
-            </button>
-          ))}
-        </nav>
-      </div>
+      <AdminTabs value={activeTab} onChange={setActiveTab} items={tabs.map(tab => ({ id: tab.id, label: tab.label }))} />
 
       <form onSubmit={handleSubmit}>
         {/* Hero Section Tab */}
@@ -321,13 +285,13 @@ const AdminHomepage = () => {
           <div className="space-y-6">
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
               <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
-                🏠 Hero Section
+                 Hero Section
               </h2>
 
               <div className="grid md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Hero Title</label>
-                  <input
+                  <label htmlFor="homepage-field-1" className="block text-sm font-medium text-gray-700 mb-2">Hero Title</label>
+                  <input id="homepage-field-1"
                     type="text"
                     value={homepageData.heroTitle}
                     onChange={(e) => handleInputChange('heroTitle', e.target.value)}
@@ -336,8 +300,8 @@ const AdminHomepage = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Hero Subtitle</label>
-                  <input
+                  <label htmlFor="homepage-field-2" className="block text-sm font-medium text-gray-700 mb-2">Hero Subtitle</label>
+                  <input id="homepage-field-2"
                     type="text"
                     value={homepageData.heroSubtitle}
                     onChange={(e) => handleInputChange('heroSubtitle', e.target.value)}
@@ -348,8 +312,8 @@ const AdminHomepage = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Hero Description</label>
-                <textarea
+                <label htmlFor="homepage-field-3" className="block text-sm font-medium text-gray-700 mb-2">Hero Description</label>
+                <textarea id="homepage-field-3"
                   value={homepageData.heroDescription}
                   onChange={(e) => handleInputChange('heroDescription', e.target.value)}
                   className="w-full p-3 border border-gray-300 rounded-lg h-24 focus:ring-2 focus:ring-primary/20 focus:border-primary"
@@ -400,7 +364,7 @@ const AdminHomepage = () => {
 
                   {/* URL Input */}
                   <div>
-                    <input
+                    <input aria-label="Enter image URL: /images/home-page-1.png or https://..."
                       type="url"
                       value={homepageData.heroImage}
                       onChange={(e) => handleInputChange('heroImage', e.target.value)}
@@ -441,8 +405,8 @@ const AdminHomepage = () => {
                 <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
                   <h3 className="font-medium text-gray-700">Primary Button</h3>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">Button Text</label>
-                    <input
+                    <label htmlFor="homepage-field-4" className="block text-sm text-gray-600 mb-1">Button Text</label>
+                    <input id="homepage-field-4"
                       type="text"
                       value={homepageData.heroButtonText}
                       onChange={(e) => handleInputChange('heroButtonText', e.target.value)}
@@ -451,8 +415,8 @@ const AdminHomepage = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">Button Link</label>
-                    <input
+                    <label htmlFor="homepage-field-5" className="block text-sm text-gray-600 mb-1">Button Link</label>
+                    <input id="homepage-field-5"
                       type="text"
                       value={homepageData.heroButtonLink}
                       onChange={(e) => handleInputChange('heroButtonLink', e.target.value)}
@@ -465,8 +429,8 @@ const AdminHomepage = () => {
                 <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
                   <h3 className="font-medium text-gray-700">Secondary Button</h3>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">Button Text</label>
-                    <input
+                    <label htmlFor="homepage-field-6" className="block text-sm text-gray-600 mb-1">Button Text</label>
+                    <input id="homepage-field-6"
                       type="text"
                       value={homepageData.heroSecondaryButtonText}
                       onChange={(e) => handleInputChange('heroSecondaryButtonText', e.target.value)}
@@ -475,8 +439,8 @@ const AdminHomepage = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">Button Link</label>
-                    <input
+                    <label htmlFor="homepage-field-7" className="block text-sm text-gray-600 mb-1">Button Link</label>
+                    <input id="homepage-field-7"
                       type="text"
                       value={homepageData.heroSecondaryButtonLink}
                       onChange={(e) => handleInputChange('heroSecondaryButtonLink', e.target.value)}
@@ -507,8 +471,8 @@ const AdminHomepage = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Section Title</label>
-                <input
+                <label htmlFor="homepage-field-8" className="block text-sm font-medium text-gray-700 mb-2">Section Title</label>
+                <input id="homepage-field-8"
                   type="text"
                   value={homepageData.featuresTitle}
                   onChange={(e) => handleInputChange('featuresTitle', e.target.value)}
@@ -523,7 +487,7 @@ const AdminHomepage = () => {
                   <div key={index} className="border border-gray-200 rounded-lg p-4 bg-gray-50">
                     <div className="flex justify-between items-center mb-3">
                       <span className="font-medium text-gray-700">Feature #{index + 1}</span>
-                      <button
+                      <button aria-label="Delete"
                         type="button"
                         onClick={() => removeFeature('features', index)}
                         disabled={homepageData.features.length <= 1}
@@ -535,7 +499,7 @@ const AdminHomepage = () => {
                     <div className="grid md:grid-cols-3 gap-4">
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Icon (SVG path or emoji)</label>
-                        <input
+                        <input aria-label="Icon (SVG path or emoji)"
                           type="text"
                           value={feature.icon}
                           onChange={(e) => handleFeatureChange('features', index, 'icon', e.target.value)}
@@ -545,7 +509,7 @@ const AdminHomepage = () => {
                       </div>
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Title</label>
-                        <input
+                        <input aria-label="Title"
                           type="text"
                           value={feature.title}
                           onChange={(e) => handleFeatureChange('features', index, 'title', e.target.value)}
@@ -555,7 +519,7 @@ const AdminHomepage = () => {
                       </div>
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Description</label>
-                        <input
+                        <input aria-label="Description"
                           type="text"
                           value={feature.description}
                           onChange={(e) => handleFeatureChange('features', index, 'description', e.target.value)}
@@ -580,7 +544,7 @@ const AdminHomepage = () => {
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
               <div className="flex justify-between items-center">
                 <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
-                  🏆 Why Choose Us Section
+                   Why Choose Us Section
                 </h2>
                 <ToggleSwitch
                   enabled={homepageData.whyChooseUsEnabled}
@@ -591,8 +555,8 @@ const AdminHomepage = () => {
 
               <div className="grid gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Section Title</label>
-                  <input
+                  <label htmlFor="homepage-field-9" className="block text-sm font-medium text-gray-700 mb-2">Section Title</label>
+                  <input id="homepage-field-9"
                     type="text"
                     value={homepageData.whyChooseUsTitle}
                     onChange={(e) => handleInputChange('whyChooseUsTitle', e.target.value)}
@@ -601,8 +565,8 @@ const AdminHomepage = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
-                  <textarea
+                  <label htmlFor="homepage-field-10" className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                  <textarea id="homepage-field-10"
                     value={homepageData.whyChooseUsDescription}
                     onChange={(e) => handleInputChange('whyChooseUsDescription', e.target.value)}
                     className="w-full p-3 border border-gray-300 rounded-lg h-20"
@@ -617,7 +581,7 @@ const AdminHomepage = () => {
                   <div key={index} className="border border-gray-200 rounded-lg p-4 bg-gray-50">
                     <div className="flex justify-between items-center mb-3">
                       <span className="font-medium text-gray-700">Item #{index + 1}</span>
-                      <button
+                      <button aria-label="Delete"
                         type="button"
                         onClick={() => removeFeature('whyChooseUsItems', index)}
                         disabled={homepageData.whyChooseUsItems.length <= 1}
@@ -629,7 +593,7 @@ const AdminHomepage = () => {
                     <div className="grid md:grid-cols-3 gap-4">
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Icon (emoji)</label>
-                        <input
+                        <input aria-label="Icon (emoji)"
                           type="text"
                           value={item.icon}
                           onChange={(e) => handleFeatureChange('whyChooseUsItems', index, 'icon', e.target.value)}
@@ -639,7 +603,7 @@ const AdminHomepage = () => {
                       </div>
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Title</label>
-                        <input
+                        <input aria-label="Title"
                           type="text"
                           value={item.title}
                           onChange={(e) => handleFeatureChange('whyChooseUsItems', index, 'title', e.target.value)}
@@ -649,7 +613,7 @@ const AdminHomepage = () => {
                       </div>
                       <div>
                         <label className="block text-xs text-gray-500 mb-1">Description</label>
-                        <input
+                        <input aria-label="Description"
                           type="text"
                           value={item.description}
                           onChange={(e) => handleFeatureChange('whyChooseUsItems', index, 'description', e.target.value)}
@@ -677,7 +641,7 @@ const AdminHomepage = () => {
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
             <div className="flex justify-between items-center">
               <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
-                📢 Call to Action Section
+                 Call to Action Section
               </h2>
               <ToggleSwitch
                 enabled={homepageData.ctaEnabled}
@@ -688,8 +652,8 @@ const AdminHomepage = () => {
 
             <div className="grid gap-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">CTA Title</label>
-                <input
+                <label htmlFor="homepage-field-11" className="block text-sm font-medium text-gray-700 mb-2">CTA Title</label>
+                <input id="homepage-field-11"
                   type="text"
                   value={homepageData.ctaTitle}
                   onChange={(e) => handleInputChange('ctaTitle', e.target.value)}
@@ -698,8 +662,8 @@ const AdminHomepage = () => {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">CTA Description</label>
-                <textarea
+                <label htmlFor="homepage-field-12" className="block text-sm font-medium text-gray-700 mb-2">CTA Description</label>
+                <textarea id="homepage-field-12"
                   value={homepageData.ctaDescription}
                   onChange={(e) => handleInputChange('ctaDescription', e.target.value)}
                   className="w-full p-3 border border-gray-300 rounded-lg h-24 focus:ring-2 focus:ring-primary/20 focus:border-primary"
@@ -711,8 +675,8 @@ const AdminHomepage = () => {
                 <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
                   <h3 className="font-medium text-gray-700">Primary CTA Button</h3>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">Button Text</label>
-                    <input
+                    <label htmlFor="homepage-field-13" className="block text-sm text-gray-600 mb-1">Button Text</label>
+                    <input id="homepage-field-13"
                       type="text"
                       value={homepageData.ctaButtonText}
                       onChange={(e) => handleInputChange('ctaButtonText', e.target.value)}
@@ -721,8 +685,8 @@ const AdminHomepage = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">Button Link</label>
-                    <input
+                    <label htmlFor="homepage-field-14" className="block text-sm text-gray-600 mb-1">Button Link</label>
+                    <input id="homepage-field-14"
                       type="text"
                       value={homepageData.ctaButtonLink}
                       onChange={(e) => handleInputChange('ctaButtonLink', e.target.value)}
@@ -735,8 +699,8 @@ const AdminHomepage = () => {
                 <div className="space-y-4 p-4 bg-gray-50 rounded-lg">
                   <h3 className="font-medium text-gray-700">Secondary CTA Button</h3>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">Button Text</label>
-                    <input
+                    <label htmlFor="homepage-field-15" className="block text-sm text-gray-600 mb-1">Button Text</label>
+                    <input id="homepage-field-15"
                       type="text"
                       value={homepageData.ctaSecondaryButtonText}
                       onChange={(e) => handleInputChange('ctaSecondaryButtonText', e.target.value)}
@@ -745,8 +709,8 @@ const AdminHomepage = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm text-gray-600 mb-1">Button Link</label>
-                    <input
+                    <label htmlFor="homepage-field-16" className="block text-sm text-gray-600 mb-1">Button Link</label>
+                    <input id="homepage-field-16"
                       type="text"
                       value={homepageData.ctaSecondaryButtonLink}
                       onChange={(e) => handleInputChange('ctaSecondaryButtonLink', e.target.value)}
@@ -767,7 +731,7 @@ const AdminHomepage = () => {
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-4">
               <div className="flex justify-between items-center">
                 <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
-                  🛠️ Services Section
+                   Services Section
                 </h2>
                 <ToggleSwitch
                   enabled={homepageData.servicesEnabled}
@@ -777,8 +741,8 @@ const AdminHomepage = () => {
               </div>
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Section Title</label>
-                  <input
+                  <label htmlFor="homepage-field-17" className="block text-sm font-medium text-gray-700 mb-2">Section Title</label>
+                  <input id="homepage-field-17"
                     type="text"
                     value={homepageData.servicesTitle}
                     onChange={(e) => handleInputChange('servicesTitle', e.target.value)}
@@ -787,8 +751,8 @@ const AdminHomepage = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Section Subtitle</label>
-                  <input
+                  <label htmlFor="homepage-field-18" className="block text-sm font-medium text-gray-700 mb-2">Section Subtitle</label>
+                  <input id="homepage-field-18"
                     type="text"
                     value={homepageData.servicesSubtitle}
                     onChange={(e) => handleInputChange('servicesSubtitle', e.target.value)}
@@ -802,13 +766,11 @@ const AdminHomepage = () => {
               </p>
             </div>
 
-
-
             {/* Location Section */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-4">
               <div className="flex justify-between items-center">
                 <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
-                  📍 Location Section
+                   Location Section
                 </h2>
                 <ToggleSwitch
                   enabled={homepageData.locationEnabled}
@@ -818,8 +780,8 @@ const AdminHomepage = () => {
               </div>
               <div className="grid md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Section Title</label>
-                  <input
+                  <label htmlFor="homepage-field-19" className="block text-sm font-medium text-gray-700 mb-2">Section Title</label>
+                  <input id="homepage-field-19"
                     type="text"
                     value={homepageData.locationTitle}
                     onChange={(e) => handleInputChange('locationTitle', e.target.value)}
@@ -828,8 +790,8 @@ const AdminHomepage = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Section Subtitle</label>
-                  <input
+                  <label htmlFor="homepage-field-20" className="block text-sm font-medium text-gray-700 mb-2">Section Subtitle</label>
+                  <input id="homepage-field-20"
                     type="text"
                     value={homepageData.locationSubtitle}
                     onChange={(e) => handleInputChange('locationSubtitle', e.target.value)}
@@ -849,13 +811,13 @@ const AdminHomepage = () => {
         {activeTab === 'seo' && (
           <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-6">
             <h2 className="text-xl font-semibold text-gray-800 flex items-center gap-2">
-              🔍 SEO Settings
+               SEO Settings
             </h2>
 
             <div className="grid gap-6">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Meta Title</label>
-                <input
+                <label htmlFor="homepage-field-21" className="block text-sm font-medium text-gray-700 mb-2">Meta Title</label>
+                <input id="homepage-field-21"
                   type="text"
                   value={homepageData.metaTitle}
                   onChange={(e) => handleInputChange('metaTitle', e.target.value)}
@@ -865,8 +827,8 @@ const AdminHomepage = () => {
                 <p className="mt-1 text-xs text-gray-500">Recommended: 50-60 characters</p>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Meta Description</label>
-                <textarea
+                <label htmlFor="homepage-field-22" className="block text-sm font-medium text-gray-700 mb-2">Meta Description</label>
+                <textarea id="homepage-field-22"
                   value={homepageData.metaDescription}
                   onChange={(e) => handleInputChange('metaDescription', e.target.value)}
                   className="w-full p-3 border border-gray-300 rounded-lg h-24 focus:ring-2 focus:ring-primary/20 focus:border-primary"
@@ -893,7 +855,8 @@ const AdminHomepage = () => {
         )}
 
         {/* Action Buttons */}
-        <div className="mt-6 flex flex-col sm:flex-row justify-end gap-3 sticky bottom-4 bg-white p-4 rounded-xl shadow-lg border border-gray-200">
+        <div className="admin-save-bar">
+          <p className={`mr-auto flex basis-full items-center gap-2 text-xs sm:basis-auto ${hasChanges ? 'text-amber-700' : 'text-slate-500'}`}><span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${hasChanges ? 'bg-amber-400' : 'bg-slate-300'}`} />{hasChanges ? 'Unsaved changes' : 'No pending changes'}</p>
           <button
             type="button"
             onClick={handleReset}

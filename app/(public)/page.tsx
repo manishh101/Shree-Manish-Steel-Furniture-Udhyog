@@ -468,25 +468,9 @@ export default async function HomePage() {
   // JSON-LD structured data for WebSite and LocalBusiness
   // In Phase 2, we can inject more robust schema here. For now we use the main page to inject LocalBusiness.
   
-  // Extract hero image URL for LCP preload hint
-  // Falls back to the static image already preloaded in root layout
-  const heroImageUrl: string | null =
-    homepageContent?.heroImage && homepageContent.heroImage.trim() !== ''
-      ? homepageContent.heroImage
-      : null;
-
-  // Build optimized Cloudinary URL for the preload hint (WebP, width 1200)
-  const heroPreloadUrl = heroImageUrl?.includes('res.cloudinary.com')
-    ? heroImageUrl.replace('/upload/', '/upload/f_webp,q_auto,w_1200,c_limit/')
-    : heroImageUrl;
-
+  // The hero's priority Image supplies the responsive preload for its actual source.
   return (
     <>
-      {/* Preload hero image for LCP (Req 10.1, 10.2) — only for dynamic Cloudinary images */}
-      {heroPreloadUrl && heroPreloadUrl !== '/images/home-page-1.png' && (
-        <link rel="preload" as="image" href={heroPreloadUrl} fetchPriority="high" />
-      )}
-
       {/* Enhanced JSON-LD Schemas */}
       <script
         type="application/ld+json"

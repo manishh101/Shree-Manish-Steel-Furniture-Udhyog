@@ -282,8 +282,8 @@ ProductSchema.index({ usedAsCategoryThumbnail: 1, categoryId: 1 });
 
 // Pre-save middleware to automatically populate category and subcategory names
 ProductSchema.pre('save', async function () {
-  // Generate slug if name modified or slug is empty
-  if (this.isModified('name') || !this.slug) {
+  // Respect an explicitly entered slug; otherwise regenerate it when the name changes.
+  if (!this.slug || (this.isModified('name') && !this.isModified('slug'))) {
     const generateSlug = (text: string): string => {
       return text
         .toLowerCase()
@@ -329,6 +329,8 @@ ProductSchema.pre('save', async function () {
       this.category = (category as any).name;
     }
   }
+
+  if (this.isModified('subcategoryId') && !this.subcategoryId) this.subcategory = undefined;
 
   if (this.subcategoryId && (this.isModified('subcategoryId') || !this.subcategory)) {
     const Subcategory = mongoose.model('Subcategory');

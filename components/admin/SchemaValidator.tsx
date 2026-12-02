@@ -4,6 +4,8 @@
  */
 'use client';
 
+import { toast } from 'react-toastify';
+
 import React, { useState } from 'react';
 
 interface ValidationResult {
@@ -42,7 +44,7 @@ const SchemaValidator: React.FC = () => {
 
   const validateSchemas = async () => {
     if (selectedPages.length === 0) {
-      alert('Please select at least one page to validate');
+      toast.info('Please select at least one page to validate');
       return;
     }
 
@@ -68,11 +70,11 @@ const SchemaValidator: React.FC = () => {
         });
         setReports(newReports);
       } else {
-        alert('Failed to validate schemas: ' + data.message);
+        toast.error('Failed to validate schemas: ' + data.message);
       }
     } catch (error) {
       console.error('Error validating schemas:', error);
-      alert('Error validating schemas');
+      toast.error('Error validating schemas');
     } finally {
       setValidating(false);
     }

@@ -167,7 +167,7 @@ const ServicesManager: React.FC = () => {
             <h3 className="text-lg font-semibold">
               {editingService ? 'Edit Service' : 'Add New Service'}
             </h3>
-            <button onClick={resetForm} className="text-gray-500 hover:text-gray-700">
+            <button aria-label="Remove image" onClick={resetForm} className="text-gray-500 hover:text-gray-700">
               <XMarkIcon className="h-6 w-6" />
             </button>
           </div>
@@ -175,10 +175,10 @@ const ServicesManager: React.FC = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="admin-field-1" className="block text-sm font-medium text-gray-700 mb-2">
                   Service Title
                 </label>
-                <input
+                <input id="admin-field-1"
                   type="text"
                   name="title"
                   value={formData.title}
@@ -219,8 +219,8 @@ const ServicesManager: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Description</label>
-              <textarea
+              <label htmlFor="admin-field-2" className="block text-sm font-medium text-gray-700 mb-2">Description</label>
+              <textarea id="admin-field-2"
                 name="description"
                 value={formData.description}
                 onChange={handleInputChange}

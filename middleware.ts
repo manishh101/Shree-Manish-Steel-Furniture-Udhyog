@@ -67,6 +67,7 @@ export async function middleware(request: NextRequest) {
   // Only check page routes (not API, static, or _next paths)
   if (
     !pathname.startsWith('/api/') &&
+    pathname !== '/admin' && !pathname.startsWith('/admin/') &&
     !pathname.startsWith('/_next/') &&
     !pathname.startsWith('/favicon') &&
     !pathname.includes('.')

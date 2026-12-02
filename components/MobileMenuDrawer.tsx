@@ -160,7 +160,7 @@ const MobileMenuDrawer = ({ isOpen, onClose }: MobileMenuDrawerProps) => {
 
       {/* Content container - instant open, smooth close */}
       <div 
-        className={`absolute inset-0 flex flex-col pt-20 px-8 pb-8 text-white ${
+        className={`absolute inset-0 flex flex-col overflow-y-auto pt-20 px-8 pb-8 text-white ${
           isClosing 
             ? 'opacity-0 translate-y-4 transition-all duration-300 ease-out' 
             : 'opacity-100 translate-y-0'
@@ -224,6 +224,15 @@ const MobileMenuDrawer = ({ isOpen, onClose }: MobileMenuDrawerProps) => {
                 Products
               </Link>
             </li>
+            <li className={`w-full text-center transition-all duration-300 delay-200 ${!isClosing ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
+              <Link
+                href="/catalogue"
+                onClick={(e) => handleNavLinkClick(e, '/catalogue')}
+                className={`block py-2 text-2xl font-semibold transition-colors ${isActivePath('/catalogue') ? 'text-accent' : 'text-white hover:text-accent'}`}
+              >
+                Catalogue
+              </Link>
+            </li>
             <li 
               className={`w-full text-center transition-all duration-300 delay-200 ${
                 !isClosing ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
@@ -261,6 +270,11 @@ const MobileMenuDrawer = ({ isOpen, onClose }: MobileMenuDrawerProps) => {
                 className={`block py-2 text-2xl font-semibold transition-colors ${isActivePath('/contact') ? 'text-accent' : 'text-white hover:text-accent'}`}
               >
                 Contact
+              </Link>
+            </li>
+            <li className={`w-full text-center transition-all duration-300 delay-300 ${!isClosing ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'}`}>
+              <Link href="/be-a-dealer" onClick={(e) => handleNavLinkClick(e, '/be-a-dealer')} aria-current={isActivePath('/be-a-dealer') ? 'page' : undefined} className={`block py-2 text-2xl font-semibold transition-colors ${isActivePath('/be-a-dealer') ? 'text-accent' : 'text-white hover:text-accent'}`}>
+                Be a Dealer
               </Link>
             </li>
             <li 

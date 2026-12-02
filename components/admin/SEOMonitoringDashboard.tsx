@@ -7,7 +7,7 @@
  * Requirements: 14.1, 14.2, 14.4
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   ArrowTrendingUpIcon, 
   ArrowTrendingDownIcon,
@@ -82,31 +82,33 @@ export default function SEOMonitoringDashboard() {
   const [metrics, setMetrics] = useState<SEOMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const requestId = useRef(0);
   const [dateRange, setDateRange] = useState('30'); // days
 
-  useEffect(() => {
-    fetchMetrics();
-  }, [dateRange]);
-
-  const fetchMetrics = async () => {
+  const fetchMetrics = useCallback(async () => {
+    const request = ++requestId.current;
     try {
       setLoading(true);
-      const response = await fetch(`/api/admin/seo-metrics?days=${dateRange}`);
+      const token = localStorage.getItem('token') || localStorage.getItem('manish_steel_auth_token');
+      const response = await fetch(`/api/admin/seo-metrics?days=${dateRange}`, { cache: 'no-store', headers: token ? { Authorization: `Bearer ${token}` } : {} });
       
       if (!response.ok) {
         throw new Error('Failed to fetch SEO metrics');
       }
       
       const data = await response.json();
+      if (request !== requestId.current) return;
       setMetrics(data);
       setError(null);
     } catch (err) {
+      if (request !== requestId.current) return;
       console.error('Error fetching SEO metrics:', err);
       setError(err instanceof Error ? err.message : 'Failed to load metrics');
     } finally {
-      setLoading(false);
+      if (request === requestId.current) setLoading(false);
     }
-  };
+  }, [dateRange]);
+  useEffect(() => { fetchMetrics(); }, [fetchMetrics]);
 
   const formatNumber = (num: number): string => {
     return num.toLocaleString();
@@ -158,15 +160,15 @@ export default function SEOMonitoringDashboard() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">SEO Monitoring Dashboard</h2>
+          <h2 className="text-sm font-semibold text-gray-900">Search performance</h2>
           <p className="text-sm text-gray-600 mt-1">
             Last updated: {new Date(metrics.lastUpdated).toLocaleString()}
           </p>
         </div>
         <div className="flex gap-2">
-          <select
+          <select aria-label="Search reporting period"
             value={dateRange}
             onChange={(e) => setDateRange(e.target.value)}
             className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary focus:border-primary"
@@ -448,14 +450,7 @@ export default function SEOMonitoringDashboard() {
         </div>
       </div>
 
-      {/* Note about data source */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <p className="text-sm text-blue-800">
-          <strong>Note:</strong> This dashboard currently displays simulated data for demonstration. 
-          To see real Search Console data, configure Google Search Console API credentials in your environment settings.
-          See <code className="bg-blue-100 px-1 rounded">docs/GOOGLE_SEARCH_CONSOLE_SETUP.md</code> for setup instructions.
-        </p>
-      </div>
+
     </div>
   );
 }

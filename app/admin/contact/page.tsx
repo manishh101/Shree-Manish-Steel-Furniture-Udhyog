@@ -1,5 +1,9 @@
 'use client';
 
+import AdminSectionNav from '@/components/admin/AdminSectionNav';
+import AdminPageLoading from '@/components/admin/AdminPageLoading';
+import AdminPageHeading from '@/components/admin/AdminPageHeading';
+
 import React, { useState, useEffect } from 'react';
 import { FaPhone, FaEnvelope, FaMapMarkerAlt, FaClock, FaWhatsapp, FaSave, FaSpinner, FaCheckCircle, FaExclamationTriangle, FaFacebook, FaInstagram, FaTiktok, FaTwitter, FaYoutube, FaBuilding } from 'react-icons/fa';
 import { settingsAPI, SiteSettings } from '@/services/api';
@@ -219,28 +223,20 @@ const AdminContact = () => {
   };
 
   if (loading) {
-    return (
-      <div className="flex justify-center items-center h-64">
-        <div className="flex flex-col items-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
-          <p className="mt-4 text-gray-600">Loading contact information...</p>
-        </div>
-      </div>
-    );
+    return <AdminPageLoading />;
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="bg-white rounded-lg shadow-md p-6">
+    <div className="admin-page">
+      <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-3">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-primary">Site Settings & Contact Information</h1>
-            <p className="text-sm text-gray-500 mt-1">Manage your business details - changes will reflect across the entire website</p>
+            <AdminPageHeading />
           </div>
         </div>
         
         {saveStatus.show && (
-          <div className={`mb-4 p-4 rounded-md flex items-center gap-3 ${
+          <div role={saveStatus.success ? 'status' : 'alert'} className={`mb-4 p-4 rounded-md flex items-center gap-3 ${
             saveStatus.success 
               ? 'bg-green-50 text-green-700 border border-green-200' 
               : 'bg-red-50 text-red-700 border border-red-200'
@@ -254,22 +250,23 @@ const AdminContact = () => {
           </div>
         )}
         
+        <AdminSectionNav sections={[{ id: 'business', label: 'Business' }, { id: 'address', label: 'Address' }, { id: 'phone', label: 'Phone' }, { id: 'email', label: 'Email' }, { id: 'hours', label: 'Hours' }, { id: 'social', label: 'Social links' }, { id: 'map', label: 'Map' }]} />
         <form onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             
             {/* Business Info Section */}
             <div className="col-span-1 md:col-span-2">
-              <div className="bg-blue-50 rounded-lg p-4 border border-blue-200">
-                <h2 className="text-lg font-semibold mb-4 flex items-center text-blue-800">
+              <div className="bg-white rounded-lg p-4 border border-slate-200">
+                <h2 id="business" className="text-lg font-semibold mb-4 flex items-center text-blue-800">
                   <FaBuilding className="mr-2" />
                   Business Information
                 </h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="contact-field-1" className="block text-sm font-medium text-gray-700 mb-1">
                       Business Name <span className="text-red-500">*</span>
                     </label>
-                    <input
+                    <input id="contact-field-1"
                       type="text"
                       name="businessName"
                       value={formData.businessName}
@@ -280,10 +277,10 @@ const AdminContact = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="contact-field-2" className="block text-sm font-medium text-gray-700 mb-1">
                       Tagline
                     </label>
-                    <input
+                    <input id="contact-field-2"
                       type="text"
                       name="tagline"
                       value={formData.tagline || ''}
@@ -299,15 +296,15 @@ const AdminContact = () => {
             {/* Address */}
             <div className="col-span-1 md:col-span-2">
               <div className="bg-gray-50 rounded-lg p-4 border">
-                <h2 className="text-lg font-semibold mb-4 flex items-center">
+                <h2 id="address" className="text-lg font-semibold mb-4 flex items-center">
                   <FaMapMarkerAlt className="mr-2 text-primary" />
                   Address
                 </h2>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                  <label htmlFor="contact-field-3" className="block text-sm font-medium text-gray-700 mb-1">
                     Full Address <span className="text-red-500">*</span>
                   </label>
-                  <input
+                  <input id="contact-field-3"
                     type="text"
                     name="address"
                     value={formData.address}
@@ -323,7 +320,7 @@ const AdminContact = () => {
             
             {/* Phone */}
             <div className="bg-gray-50 rounded-lg p-4 border col-span-1 md:col-span-2">
-              <h2 className="text-lg font-semibold mb-4 flex items-center">
+              <h2 id="phone" className="text-lg font-semibold mb-4 flex items-center">
                 <FaPhone className="mr-2 text-primary" />
                 Phone Numbers
               </h2>
@@ -336,7 +333,7 @@ const AdminContact = () => {
                   {(formData.phones && formData.phones.length > 0 ? formData.phones : [formData.phone]).map((phoneVal, index) => (
                     <div key={index} className="flex gap-2 items-center">
                       <div className="flex-grow">
-                        <input
+                        <input aria-label={index === 0 ? "Primary number (e.g. +977 XXXXXXXXXX)" : "Secondary number"}
                           type="tel"
                           value={phoneVal}
                           onChange={(e) => handlePhoneChange(index, e.target.value)}
@@ -379,15 +376,15 @@ const AdminContact = () => {
             
             {/* Email */}
             <div className="bg-gray-50 rounded-lg p-4 border">
-              <h2 className="text-lg font-semibold mb-4 flex items-center">
+              <h2 id="email" className="text-lg font-semibold mb-4 flex items-center">
                 <FaEnvelope className="mr-2 text-primary" />
                 Email
               </h2>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
+                <label htmlFor="contact-field-4" className="block text-sm font-medium text-gray-700 mb-1">
                   Email Address <span className="text-red-500">*</span>
                 </label>
-                <input
+                <input id="contact-field-4"
                   type="email"
                   name="email"
                   value={formData.email}
@@ -403,13 +400,13 @@ const AdminContact = () => {
             {/* Business Hours */}
             <div className="col-span-1 md:col-span-2">
               <div className="bg-gray-50 rounded-lg p-4 border">
-                <h2 className="text-lg font-semibold mb-4 flex items-center">
+                <h2 id="hours" className="text-lg font-semibold mb-4 flex items-center">
                   <FaClock className="mr-2 text-primary" />
                   Business Hours
                 </h2>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Working Hours</label>
-                  <textarea
+                  <label htmlFor="contact-field-5" className="block text-sm font-medium text-gray-700 mb-1">Working Hours</label>
+                  <textarea id="contact-field-5"
                     name="businessHours"
                     value={formData.businessHours}
                     onChange={handleChange}
@@ -425,18 +422,18 @@ const AdminContact = () => {
             {/* Social Media */}
             <div className="col-span-1 md:col-span-2">
               <div className="bg-gray-50 rounded-lg p-4 border">
-                <h2 className="text-lg font-semibold mb-4 flex items-center">
+                <h2 id="social" className="text-lg font-semibold mb-4 flex items-center">
                   <FaWhatsapp className="mr-2 text-primary" />
                   Social Media Links
                 </h2>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="contact-field-6" className="block text-sm font-medium text-gray-700 mb-1">
                       <FaWhatsapp className="inline mr-1 text-green-500" />
                       WhatsApp
                     </label>
-                    <input
+                    <input id="contact-field-6"
                       type="text"
                       name="social.whatsapp"
                       value={formData.social.whatsapp || ''}
@@ -447,11 +444,11 @@ const AdminContact = () => {
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="contact-field-7" className="block text-sm font-medium text-gray-700 mb-1">
                       <FaPhone className="inline mr-1 text-purple-500" />
                       Viber
                     </label>
-                    <input
+                    <input id="contact-field-7"
                       type="text"
                       name="social.viber"
                       value={formData.social.viber || ''}
@@ -462,11 +459,11 @@ const AdminContact = () => {
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="contact-field-8" className="block text-sm font-medium text-gray-700 mb-1">
                       <FaFacebook className="inline mr-1 text-blue-600" />
                       Facebook
                     </label>
-                    <input
+                    <input id="contact-field-8"
                       type="url"
                       name="social.facebook"
                       value={formData.social.facebook || ''}
@@ -477,11 +474,11 @@ const AdminContact = () => {
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="contact-field-9" className="block text-sm font-medium text-gray-700 mb-1">
                       <FaInstagram className="inline mr-1 text-pink-500" />
                       Instagram
                     </label>
-                    <input
+                    <input id="contact-field-9"
                       type="url"
                       name="social.instagram"
                       value={formData.social.instagram || ''}
@@ -492,11 +489,11 @@ const AdminContact = () => {
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="contact-field-10" className="block text-sm font-medium text-gray-700 mb-1">
                       <FaTiktok className="inline mr-1" />
                       TikTok
                     </label>
-                    <input
+                    <input id="contact-field-10"
                       type="url"
                       name="social.tiktok"
                       value={formData.social.tiktok || ''}
@@ -507,11 +504,11 @@ const AdminContact = () => {
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="contact-field-11" className="block text-sm font-medium text-gray-700 mb-1">
                       <FaTwitter className="inline mr-1 text-blue-400" />
                       Twitter / X
                     </label>
-                    <input
+                    <input id="contact-field-11"
                       type="url"
                       name="social.twitter"
                       value={formData.social.twitter || ''}
@@ -522,11 +519,11 @@ const AdminContact = () => {
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="contact-field-12" className="block text-sm font-medium text-gray-700 mb-1">
                       <FaYoutube className="inline mr-1 text-red-600" />
                       YouTube
                     </label>
-                    <input
+                    <input id="contact-field-12"
                       type="url"
                       name="social.youtube"
                       value={formData.social.youtube || ''}
@@ -542,13 +539,13 @@ const AdminContact = () => {
             {/* Google Maps */}
             <div className="col-span-1 md:col-span-2">
               <div className="bg-gray-50 rounded-lg p-4 border">
-                <h2 className="text-lg font-semibold mb-4 flex items-center">
+                <h2 id="map" className="text-lg font-semibold mb-4 flex items-center">
                   <FaMapMarkerAlt className="mr-2 text-primary" />
                   Google Maps Embed
                 </h2>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Embed URL</label>
-                  <input
+                  <label htmlFor="contact-field-13" className="block text-sm font-medium text-gray-700 mb-1">Embed URL</label>
+                  <input id="contact-field-13"
                     type="text"
                     name="mapUrl"
                     value={formData.mapUrl || ''}
@@ -565,7 +562,7 @@ const AdminContact = () => {
                       <a
                         href={formData.mapUrl}
                         target="_blank"
-                        rel="noopener noreferrer"
+            rel="noopener noreferrer"
                         className="text-xs text-primary hover:underline whitespace-nowrap font-medium"
                       >
                         ↗ Open map in new tab
@@ -606,7 +603,7 @@ const AdminContact = () => {
             </div>
           </div>
           
-          <div className="mt-8 flex justify-end">
+          <div className="admin-save-bar">
             <button
               type="submit"
               disabled={saving}
@@ -629,7 +626,7 @@ const AdminContact = () => {
         
         {/* Info Box */}
         <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <h3 className="text-sm font-semibold text-blue-800 mb-2">ℹ️ Where these settings appear:</h3>
+          <h3 className="text-sm font-semibold text-blue-800 mb-2"> Where these settings appear:</h3>
           <ul className="text-sm text-blue-700 space-y-1 list-disc list-inside">
             <li><strong>Phone & Email:</strong> Footer, Header, Contact Page, Custom Order Form</li>
             <li><strong>Address:</strong> Footer, Contact Page</li>

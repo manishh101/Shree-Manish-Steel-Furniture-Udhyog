@@ -3,7 +3,7 @@
  * Handles all authentication operations with enhanced security
  */
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5003/api';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 
 interface User {
   id: string;
@@ -62,7 +62,7 @@ class AuthService {
 
     // Always require API login - no offline mode fallback
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/login`, {
+      const response = await fetch(`${API_BASE_URL}/auth`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -108,7 +108,8 @@ class AuthService {
     if (!token) return null;
 
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/me`, {
+      const response = await fetch(`${API_BASE_URL}/auth`, {
+        cache: 'no-store',
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
@@ -116,8 +117,8 @@ class AuthService {
       });
 
       if (response.ok) {
-        const data = await response.json() as ApiResponse<User>;
-        return { data: data.data };
+        const data = await response.json() as User | ApiResponse<User>;
+        return { data: 'data' in data ? data.data : data };
       }
 
       return null;
@@ -200,21 +201,21 @@ class AuthService {
     }
 
     try {
-      const response = await fetch(`${API_BASE_URL}/auth/validate`, {
+      const response = await fetch(`${API_BASE_URL}/auth`, {
+        cache: 'no-store',
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
       });
 
-      if (!response.ok) {
-        const data = await response.json();
-        if (data.code === 'TOKEN_EXPIRED') {
-          this.handleTokenExpiration();
-        }
+      // Only a rejected session should sign out the user. An unavailable server
+      // must leave the current draft intact and retry on the next interval.
+      if ((response.status === 401 || response.status === 403) && this.getToken() === token) {
+        this.handleTokenExpiration();
       }
-    } catch (error) {
-      console.error('Token validation failed:', error);
+    } catch {
+      // A network interruption is recoverable; the next scheduled check retries.
     }
   }
 

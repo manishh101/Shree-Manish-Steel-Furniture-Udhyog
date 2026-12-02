@@ -1,6 +1,9 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import AdminTabs from '@/components/admin/AdminTabs';
+import AdminPageHeading from '@/components/admin/AdminPageHeading';
+
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   FaPlus, FaTimes, FaSave, FaTrash, FaEdit, FaSpinner, 
   FaCheckCircle, FaExclamationTriangle, FaSearch, FaEye, 
@@ -16,6 +19,12 @@ const AdminBlogs = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [editingBlog, setEditingBlog] = useState<Blog | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [query, setQuery] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalArticles, setTotalArticles] = useState(0);
+  const requestRef = useRef(0);
+  useEffect(() => { const timer = setTimeout(() => { setQuery(searchQuery.trim()); setPage(1); }, 300); return () => clearTimeout(timer); }, [searchQuery]);
   const [uploadingImage, setUploadingImage] = useState(false);
   
   const [formData, setFormData] = useState({
@@ -34,9 +43,6 @@ const AdminBlogs = () => {
   const [status, setStatus] = useState({ show: false, success: false, message: '' });
   const [activeTab, setActiveTab] = useState<'edit' | 'preview'>('edit');
 
-  useEffect(() => {
-    loadBlogs();
-  }, []);
 
   // Auto-generate slug from title
   useEffect(() => {
@@ -51,21 +57,28 @@ const AdminBlogs = () => {
     }
   }, [formData.title, editingBlog]);
 
-  const loadBlogs = async () => {
+  const loadBlogs = useCallback(async () => {
+    const request = ++requestRef.current;
     try {
       setLoading(true);
       // Fetch all posts (including drafts since we are admin)
-      const response = await blogsAPI.getAll({ status: 'all' });
+      const response = await blogsAPI.getAll({ status: 'all', page, limit: 20, search: query || undefined });
+      if (request !== requestRef.current) return;
+      setTotalPages(Math.max(1, response.pagination?.pages || 1));
+      setTotalArticles(response.pagination?.total ?? response.blogs.length);
+      if (page > Math.max(1, response.pagination?.pages || 1)) { setPage(Math.max(1, response.pagination?.pages || 1)); return; }
       if (response.success) {
         setBlogs(response.blogs);
       }
     } catch (error) {
+      if (request !== requestRef.current) return;
       console.error('Error loading blogs:', error);
-      showStatus('Failed to load blog posts', false);
+      setStatus({ show: true, success: false, message: 'Could not load articles. Try refreshing the list.' });
     } finally {
-      setLoading(false);
+      if (request === requestRef.current) setLoading(false);
     }
-  };
+  }, [page, query]);
+  useEffect(() => { loadBlogs(); }, [loadBlogs]);
 
   const showStatus = (message: string, success: boolean) => {
     setStatus({ show: true, success, message });
@@ -154,16 +167,18 @@ const AdminBlogs = () => {
       if (editingBlog) {
         // Update existing blog
         const response = await blogsAPI.update(editingBlog._id, payload);
+        if (!response.success) throw new Error('The article could not be saved.');
         if (response.success) {
-          setBlogs(blogs.map(b => b._id === editingBlog._id ? response.blog : b));
+          setBlogs(prev => prev.map(b => b._id === editingBlog._id ? response.blog : b));
           showStatus('Blog post updated successfully', true);
           resetForm();
         }
       } else {
         // Create new blog
         const response = await blogsAPI.create(payload);
+        if (!response.success) throw new Error('The article could not be saved.');
         if (response.success) {
-          setBlogs([response.blog, ...blogs]);
+          await loadBlogs();
           showStatus('Blog post created successfully', true);
           resetForm();
         }
@@ -202,7 +217,7 @@ const AdminBlogs = () => {
     try {
       const response = await blogsAPI.delete(blogId);
       if (response.success) {
-        setBlogs(blogs.filter(b => b._id !== blogId));
+        await loadBlogs();
         showStatus('Blog post deleted successfully', true);
       }
     } catch (error) {
@@ -216,7 +231,7 @@ const AdminBlogs = () => {
     try {
       const response = await blogsAPI.update(blog._id, { status: newStatus });
       if (response.success) {
-        setBlogs(blogs.map(b => b._id === blog._id ? response.blog : b));
+        setBlogs(prev => prev.map(b => b._id === blog._id ? response.blog : b));
         showStatus(`Blog post ${newStatus === 'published' ? 'published' : 'saved to drafts'} successfully`, true);
       }
     } catch (error) {
@@ -243,22 +258,16 @@ const AdminBlogs = () => {
     setActiveTab('edit');
   };
 
-  const filteredBlogs = blogs.filter(blog => 
-    blog.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    blog.excerpt.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredBlogs = blogs;
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="bg-white rounded-xl shadow-md p-6 border border-gray-150">
+    <div className="admin-page">
+      <div className="space-y-6">
         
         {/* Header Section */}
         <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-4">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 flex items-center gap-2">
-              <FaNewspaper className="text-primary" /> Blog & Articles Manager
-            </h1>
-            <p className="text-sm text-gray-500 mt-1">Write high-converting content marketing articles to boost SEO visibility in Biratnagar & across Nepal</p>
+            <AdminPageHeading />
           </div>
           {!isEditing && (
             <button
@@ -272,7 +281,7 @@ const AdminBlogs = () => {
 
         {/* Status Messages */}
         {status.show && (
-          <div className={`mb-6 p-4 rounded-lg flex items-center gap-3 border ${
+          <div role={status.success ? 'status' : 'alert'} className={`mb-6 p-4 rounded-lg flex items-center gap-3 border ${
             status.success 
               ? 'bg-green-50 text-green-700 border-green-200' 
               : 'bg-red-50 text-red-700 border-red-200'
@@ -303,30 +312,7 @@ const AdminBlogs = () => {
             </div>
 
             {/* Editing / Preview Tabs */}
-            <div className="flex border-b border-gray-200 mb-6">
-              <button
-                type="button"
-                onClick={() => setActiveTab('edit')}
-                className={`py-2 px-4 font-semibold text-sm border-b-2 transition-all ${
-                  activeTab === 'edit'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-gray-500 hover:text-gray-850'
-                }`}
-              >
-                Editor
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('preview')}
-                className={`py-2 px-4 font-semibold text-sm border-b-2 transition-all ${
-                  activeTab === 'preview'
-                    ? 'border-primary text-primary'
-                    : 'border-transparent text-gray-500 hover:text-gray-850'
-                }`}
-              >
-                Live Preview
-              </button>
-            </div>
+            <AdminTabs value={activeTab} onChange={value => setActiveTab(value as 'edit' | 'preview')} label="Article editor" items={[{ id: 'edit', label: 'Write article' }, { id: 'preview', label: 'Preview' }]} />
 
             {activeTab === 'edit' ? (
               <form onSubmit={handleSubmit} className="space-y-6">
@@ -334,63 +320,63 @@ const AdminBlogs = () => {
                   {/* Left Column: Core Fields */}
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-semibold text-gray-750 mb-1.5">
+                      <label htmlFor="blogs-field-1" className="block text-sm font-semibold text-gray-700 mb-1.5">
                         Article Title <span className="text-red-500">*</span>
                       </label>
-                      <input
+                      <input id="blogs-field-1"
                         type="text"
                         name="title"
                         value={formData.title}
                         onChange={handleInputChange}
-                        className="w-full border border-gray-300 rounded-lg px-4 py-2.5 bg-white text-gray-850 font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                        className="w-full border border-gray-300 rounded-lg px-4 py-2.5 bg-white text-gray-800 font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                         placeholder="e.g., Best Steel Almirah Designs in Biratnagar"
                         required
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-semibold text-gray-750 mb-1.5">
+                      <label htmlFor="blogs-field-2" className="block text-sm font-semibold text-gray-700 mb-1.5">
                         URL Slug <span className="text-red-500">*</span>
                       </label>
-                      <input
+                      <input id="blogs-field-2"
                         type="text"
                         name="slug"
                         value={formData.slug}
                         onChange={handleInputChange}
-                        className="w-full border border-gray-300 rounded-lg px-4 py-2.5 bg-white text-gray-850 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                        className="w-full border border-gray-300 rounded-lg px-4 py-2.5 bg-white text-gray-800 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                         placeholder="best-steel-almirah-designs-biratnagar"
                         required
                       />
-                      <p className="text-xs text-gray-450 mt-1">This will be the web address: /blogs/your-slug</p>
+                      <p className="text-xs text-gray-500 mt-1">This will be the web address: /blogs/your-slug</p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-semibold text-gray-750 mb-1.5">
+                        <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                           Read Time (mins)
                         </label>
                         <div className="relative">
                           <FaClock className="absolute left-3.5 top-3.5 text-gray-400" />
                           <input
                             type="number"
-                            name="readTime"
+                            aria-label="Reading time in minutes" name="readTime"
                             value={formData.readTime}
                             onChange={handleInputChange}
                             min="1"
-                            className="w-full border border-gray-300 rounded-lg pl-10 pr-4 py-2.5 bg-white text-gray-850 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                            className="w-full border border-gray-300 rounded-lg pl-10 pr-4 py-2.5 bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-sm font-semibold text-gray-750 mb-1.5">
+                        <label htmlFor="blogs-field-3" className="block text-sm font-semibold text-gray-700 mb-1.5">
                           Publish Status
                         </label>
-                        <select
+                        <select id="blogs-field-3"
                           name="status"
                           value={formData.status}
                           onChange={handleInputChange}
-                          className="w-full border border-gray-300 rounded-lg px-4 py-2.5 bg-white text-gray-850 font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                          className="w-full border border-gray-300 rounded-lg px-4 py-2.5 bg-white text-gray-800 font-medium focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                         >
                           <option value="draft">Draft (Hidden)</option>
                           <option value="published">Published (Live)</option>
@@ -399,17 +385,17 @@ const AdminBlogs = () => {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-semibold text-gray-750 mb-1.5">
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                         Tags (Comma separated)
                       </label>
                       <div className="relative">
                         <FaTags className="absolute left-3.5 top-3.5 text-gray-400" />
-                        <input
+                        <input aria-label="e.g., Almirah, Steel Furniture, Home Decor"
                           type="text"
                           name="tags"
                           value={formData.tags}
                           onChange={handleInputChange}
-                          className="w-full border border-gray-300 rounded-lg pl-10 pr-4 py-2.5 bg-white text-gray-850 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                          className="w-full border border-gray-300 rounded-lg pl-10 pr-4 py-2.5 bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                           placeholder="e.g., Almirah, Steel Furniture, Home Decor"
                         />
                       </div>
@@ -419,16 +405,16 @@ const AdminBlogs = () => {
                   {/* Right Column: Image and SEO */}
                   <div className="space-y-4">
                     <div>
-                      <label className="block text-sm font-semibold text-gray-750 mb-1.5">
+                      <label className="block text-sm font-semibold text-gray-700 mb-1.5">
                         Cover Image
                       </label>
                       <div className="flex gap-3">
-                        <input
+                        <input aria-label="Paste image URL or upload file →"
                           type="text"
                           name="image"
                           value={formData.image}
                           onChange={handleInputChange}
-                          className="flex-1 border border-gray-300 rounded-lg px-4 py-2.5 bg-white text-gray-850 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-sm"
+                          className="flex-1 border border-gray-300 rounded-lg px-4 py-2.5 bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all text-sm"
                           placeholder="Paste image URL or upload file →"
                         />
                         <label className="bg-white hover:bg-gray-100 border border-gray-300 px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 cursor-pointer transition-colors shadow-sm font-medium">
@@ -456,7 +442,7 @@ const AdminBlogs = () => {
                             alt="Cover preview" 
                             className="w-full h-full object-cover"
                           />
-                          <button
+                          <button aria-label="Close"
                             type="button"
                             onClick={() => setFormData(prev => ({ ...prev, image: '' }))}
                             className="absolute top-2 right-2 bg-black/75 hover:bg-black text-white p-1.5 rounded-full transition-colors"
@@ -472,29 +458,29 @@ const AdminBlogs = () => {
                       <h4 className="text-sm font-bold text-blue-900">SEO Custom Meta Tags (Google Search Optimizations)</h4>
                       
                       <div>
-                        <label className="block text-xs font-semibold text-blue-800 mb-1">
+                        <label htmlFor="blogs-field-4" className="block text-xs font-semibold text-blue-800 mb-1">
                           Meta Title (Title shown in Google results)
                         </label>
-                        <input
+                        <input id="blogs-field-4"
                           type="text"
                           name="metaTitle"
                           value={formData.metaTitle}
                           onChange={handleInputChange}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-850 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-800 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
                           placeholder="Leave blank to use article title"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-xs font-semibold text-blue-800 mb-1">
+                        <label htmlFor="blogs-field-5" className="block text-xs font-semibold text-blue-800 mb-1">
                           Meta Description (Snippet shown in Google results)
                         </label>
-                        <textarea
+                        <textarea id="blogs-field-5"
                           name="metaDescription"
                           value={formData.metaDescription}
                           onChange={handleInputChange}
                           rows={2}
-                          className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-850 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary resize-none"
+                          className="w-full border border-gray-300 rounded-lg px-3 py-2 bg-white text-gray-800 text-sm focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary resize-none"
                           placeholder="Leave blank to use excerpt"
                         />
                       </div>
@@ -504,15 +490,15 @@ const AdminBlogs = () => {
 
                 {/* Excerpt */}
                 <div>
-                  <label className="block text-sm font-semibold text-gray-750 mb-1.5">
+                  <label htmlFor="blogs-field-6" className="block text-sm font-semibold text-gray-700 mb-1.5">
                     Excerpt / Brief Summary <span className="text-red-500">*</span>
                   </label>
-                  <textarea
+                  <textarea id="blogs-field-6"
                     name="excerpt"
                     value={formData.excerpt}
                     onChange={handleInputChange}
                     rows={2}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-2.5 bg-white text-gray-850 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none"
+                    className="w-full border border-gray-300 rounded-lg px-4 py-2.5 bg-white text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all resize-none"
                     placeholder="Provide a compelling 1-2 sentence description that hooks readers and search engines..."
                     required
                   />
@@ -520,19 +506,19 @@ const AdminBlogs = () => {
 
                 {/* Article Content */}
                 <div>
-                  <label className="block text-sm font-semibold text-gray-750 mb-1.5">
+                  <label htmlFor="blogs-field-7" className="block text-sm font-semibold text-gray-700 mb-1.5">
                     Article Body Content <span className="text-red-500">*</span> (HTML or Rich Text)
                   </label>
-                  <textarea
+                  <textarea id="blogs-field-7"
                     name="content"
                     value={formData.content}
                     onChange={handleInputChange}
                     rows={12}
-                    className="w-full border border-gray-300 rounded-lg px-4 py-3 bg-white text-gray-850 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                    className="w-full border border-gray-300 rounded-lg px-4 py-3 bg-white text-gray-800 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                     placeholder="Write your article here. You can use standard HTML tags (e.g. <h2>, <p>, <strong>, <ul>, <li>) for layout formatting."
                     required
                   />
-                  <p className="text-xs text-gray-450 mt-1">{"Tip: Use headings (<h2>, <h3>) and paragraph (<p>) tags to ensure structured SEO hierarchy."}</p>
+                  <p className="text-xs text-gray-500 mt-1">{"Tip: Use headings (<h2>, <h3>) and paragraph (<p>) tags to ensure structured SEO hierarchy."}</p>
                 </div>
 
                 {/* Save Buttons */}
@@ -580,7 +566,7 @@ const AdminBlogs = () => {
                   {formData.tags && (
                     <div className="flex flex-wrap gap-2">
                       {formData.tags.split(',').map((tag, idx) => (
-                        <span key={idx} className="bg-gray-100 text-gray-650 px-2.5 py-0.5 rounded text-xs font-semibold">
+                        <span key={idx} className="bg-gray-100 text-gray-500 px-2.5 py-0.5 rounded text-xs font-semibold">
                           #{tag.trim()}
                         </span>
                       ))}
@@ -599,7 +585,7 @@ const AdminBlogs = () => {
                 </div>
 
                 {formData.image && (
-                  <div className="rounded-xl overflow-hidden border border-gray-150 aspect-[2/1] relative">
+                  <div className="rounded-xl overflow-hidden border border-gray-200 aspect-[2/1] relative">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img 
                       src={formData.image} 
@@ -609,13 +595,13 @@ const AdminBlogs = () => {
                   </div>
                 )}
 
-                <p className="text-lg font-medium text-gray-650 italic leading-relaxed border-l-4 border-accent pl-4 py-1">
+                <p className="text-lg font-medium text-gray-500 italic leading-relaxed border-l-4 border-accent pl-4 py-1">
                   {formData.excerpt || 'No excerpt summary provided yet.'}
                 </p>
 
                 <div 
                   className="prose prose-blue max-w-none text-gray-800 leading-relaxed space-y-4"
-                  dangerouslySetInnerHTML={{ __html: formData.content || '<p className="text-gray-450 italic">Write content to see HTML preview here...</p>' }}
+                  dangerouslySetInnerHTML={{ __html: formData.content || '<p className="text-gray-500 italic">Write content to see HTML preview here...</p>' }}
                 />
               </div>
             )}
@@ -628,7 +614,7 @@ const AdminBlogs = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
               <div className="relative flex-1 max-w-md">
                 <FaSearch className="absolute left-3.5 top-3.5 text-gray-400" />
-                <input
+                <input aria-label="Search articles by title or content..."
                   type="text"
                   placeholder="Search articles by title or content..."
                   value={searchQuery}
@@ -652,7 +638,9 @@ const AdminBlogs = () => {
                 </button>
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-gray-200 shadow-sm">
+              <div>
+                <div className="space-y-3 md:hidden">{filteredBlogs.map(blog => <article key={blog._id} className="rounded-xl border border-slate-200 bg-white p-4"><div className="flex items-start justify-between gap-3"><h2 className="min-w-0 text-sm font-medium text-slate-800">{blog.title}</h2><button onClick={() => handleToggleStatus(blog)} className={`shrink-0 rounded-full px-2 py-1 text-[10px] ${blog.status === 'published' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}`} title="Change publication status">{blog.status === 'published' ? 'Published' : 'Draft'}</button></div><p className="mt-2 text-xs leading-5 text-slate-500">{blog.excerpt}</p><p className="mt-3 text-[11px] text-slate-400">{blog.readTime || 5} min read · {new Date(blog.createdAt).toLocaleDateString()}</p><div className="mt-4 flex flex-wrap gap-2"><button onClick={() => handleEdit(blog)} className="admin-button">Edit article</button>{blog.status === 'published' && <Link href={`/blogs/${blog.slug}`} target="_blank" rel="noopener noreferrer" className="admin-button">View article</Link>}<button onClick={() => handleDelete(blog._id)} className="admin-button !text-red-600">Delete</button></div></article>)}</div>
+                <div className="hidden overflow-x-auto rounded-xl border border-gray-200 md:block">
                 <table className="min-w-full divide-y divide-gray-200 text-left">
                   <thead className="bg-gray-50">
                     <tr>
@@ -689,7 +677,7 @@ const AdminBlogs = () => {
                           /{blog.slug}
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <button
+                          <button aria-label={`Click to ${blog.status === 'published' ? 'revert to Draft' : 'Publish'}`}
                             onClick={() => handleToggleStatus(blog)}
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold transition-all shadow-sm ${
                               blog.status === 'published'
@@ -709,7 +697,7 @@ const AdminBlogs = () => {
                             )}
                           </button>
                         </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-650">
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                           {blog.readTime || 5} mins
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
@@ -723,19 +711,20 @@ const AdminBlogs = () => {
                           <Link
                             href={`/blogs/${blog.slug}`}
                             target="_blank"
+            rel="noopener noreferrer"
                             className="inline-flex items-center justify-center p-2 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors"
                             title="View Public Post"
                           >
                             <FaEye className="w-4 h-4" />
                           </Link>
-                          <button
+                          <button aria-label="Edit Post"
                             onClick={() => handleEdit(blog)}
                             className="inline-flex items-center justify-center p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors"
                             title="Edit Post"
                           >
                             <FaEdit className="w-4 h-4" />
                           </button>
-                          <button
+                          <button aria-label="Delete Post"
                             onClick={() => handleDelete(blog._id)}
                             className="inline-flex items-center justify-center p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 transition-colors"
                             title="Delete Post"
@@ -747,10 +736,12 @@ const AdminBlogs = () => {
                     ))}
                   </tbody>
                 </table>
+                </div>
               </div>
             )}
           </>
         )}
+        {!isEditing && <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-500"><span>{totalArticles} articles · Page {page} of {totalPages}</span><div className="flex gap-2"><button className="admin-button" onClick={() => setPage(value => value - 1)} disabled={page === 1 || loading}>Previous</button><button className="admin-button" onClick={() => setPage(value => value + 1)} disabled={page >= totalPages || loading}>Next</button><button className="admin-button" onClick={() => loadBlogs()} disabled={loading}>Refresh</button></div></div>}
       </div>
     </div>
   );

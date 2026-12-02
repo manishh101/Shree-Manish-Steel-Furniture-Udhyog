@@ -1,10 +1,12 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { after, NextRequest, NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import Inquiry from '@/models/Inquiry';
 import { getUserFromRequest } from '@/lib/auth';
-import { sendWhatsAppInquiryAlert } from '@/services/notification';
+import { sendInquiryAlert } from '@/services/notification';
 import { ValidationSchemas, escapeRegex } from '@/lib/validation';
 import { logger } from '@/lib/logger';
+
+export const maxDuration = 30;
 
 // GET /api/inquiries - Get all inquiries (admin only)
 export async function GET(request: NextRequest) {
@@ -26,11 +28,16 @@ export async function GET(request: NextRequest) {
     const limit = Math.min(100, Math.max(1, parseInt(searchParams.get('limit') || '10')));
     const status = searchParams.get('status');
     const search = searchParams.get('search');
+    const category = searchParams.get('category');
 
     const query: Record<string, unknown> = {};
 
     if (status && status !== 'all') {
       query.status = status;
+    }
+
+    if (category && ['product', 'service', 'support', 'business', 'general'].includes(category)) {
+      query.category = category;
     }
 
     // Fix MongoDB injection vulnerability by escaping regex
@@ -39,7 +46,8 @@ export async function GET(request: NextRequest) {
       query.$or = [
         { name: { $regex: escapedSearch, $options: 'i' } },
         { email: { $regex: escapedSearch, $options: 'i' } },
-        { phone: { $regex: escapedSearch, $options: 'i' } }
+        { phone: { $regex: escapedSearch, $options: 'i' } },
+        { message: { $regex: escapedSearch, $options: 'i' } }
       ];
     }
 
@@ -106,18 +114,17 @@ export async function POST(request: NextRequest) {
 
     logger.debug('Inquiry created successfully', { id: inquiry._id });
 
-    // Send WhatsApp notification - don't block response
-    try {
-      await sendWhatsAppInquiryAlert({
+    // Next.js keeps this task alive after the customer receives the success response.
+    after(async () => {
+      await sendInquiryAlert({
+        id: String(inquiry._id),
         name: validData.name,
         phone: validData.phone,
         email: validData.email,
         message: validData.message,
-        category: validData.category
+        category: validData.category,
       });
-    } catch (err) {
-      logger.error('Background WhatsApp notification failed', err as Error);
-    }
+    });
 
     return NextResponse.json({
       success: true,

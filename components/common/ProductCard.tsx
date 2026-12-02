@@ -3,7 +3,7 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FaEye, FaShoppingCart, FaHeart } from 'react-icons/fa';
+import { FaEye, FaEnvelope, FaHeart } from 'react-icons/fa';
 import { scrollToTop } from '../../utils/scrollUtils';
 import ImageService from '../../services/imageService';
 import OptimizedImage from './OptimizedImage';
@@ -197,6 +197,8 @@ const ProductCard: React.FC<ProductCardProps> = React.memo(({
 
     if (onAddToCart) {
       onAddToCart(safeProduct);
+    } else {
+      router.push(`${productUrl}?enquiry=1`);
     }
   };
 
@@ -253,7 +255,7 @@ const ProductCard: React.FC<ProductCardProps> = React.memo(({
           />
         </div>
 
-        {/* Hover Overlay with Quick View and Add to Cart */}
+        {/* Hover Overlay with Quick View and Product Enquiry */}
         {withActions && (
           <div className="absolute inset-0 z-10 flex items-center justify-center gap-3 bg-transparent opacity-0 transition-all duration-300 group-hover:opacity-100">
             <button
@@ -269,10 +271,10 @@ const ProductCard: React.FC<ProductCardProps> = React.memo(({
               type="button"
               onClick={handleAddToCartClick}
               className="flex h-12 w-12 items-center justify-center rounded-full bg-white text-gray-700 shadow-[0_10px_30px_rgba(0,0,0,0.12)] transition-all duration-300 transform translate-y-3 scale-95 hover:bg-primary hover:text-white group-hover:translate-y-0 group-hover:scale-100"
-              title="Add to Cart"
-              aria-label="Add to Cart"
+              title="Enquire about this product"
+              aria-label="Enquire about this product"
             >
-              <FaShoppingCart className="text-xl" />
+              <FaEnvelope className="text-xl" />
             </button>
           </div>
         )}
@@ -316,7 +318,7 @@ const ProductCard: React.FC<ProductCardProps> = React.memo(({
         /* Full layout - centered text like Triveni */
         <div className="p-4 flex-1 flex flex-col items-center justify-center text-center bg-white border-t border-gray-50">
           <div className="mb-1.5">
-            <h3 className="text-sm md:text-sm font-semibold text-gray-800 tracking-tight line-clamp-2 leading-tight group-hover:text-primary transition-colors px-1">
+            <h3 className="site-product-card-title text-gray-800 line-clamp-2 group-hover:text-primary transition-colors px-1">
               {safeProduct.name || safeProduct.title}
             </h3>
           </div>

@@ -1,0 +1,117 @@
+/* Public-site scale measured from the reference: Poppins headings, Lato text.
+   Keep these rules scoped so the admin workspace retains its own typography. */
+.public-site {
+  --type-page-title: 2.5rem;
+  --type-section-title: 1.375rem;
+  --type-body: .875rem;
+  --type-input: .875rem;
+  --type-caption: .75rem;
+  --font-display: var(--font-poppins), Arial, Helvetica, sans-serif;
+  font-family: var(--font-public-body), Arial, Helvetica, sans-serif;
+  font-size: var(--type-body);
+  line-height: 1.6;
+}
+
+.public-site :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+
+.public-site h1 {
+  font-size: var(--type-page-title);
+  line-height: 1.25;
+}
+
+.public-site h2 { font-size: var(--type-section-title); }
+.public-site h3 { font-size: 1rem; font-weight: 500; line-height: 1.5; }
+.public-site h4 { font-size: 1rem; }
+.public-site :is(h5, h6) { font-size: .875rem; }
+.public-site :is(h1, h2, h3, h4) em { font-style: normal; font-weight: inherit; }
+.public-site p { font-size: var(--type-body); line-height: 1.7; }
+.public-site main h1 + p { font-size: .9375rem; line-height: 1.7; }
+.public-site p.site-caption { font-size: var(--type-caption); }
+.public-site .site-home-title { font-family: var(--font-public-brand), Georgia, serif; font-size: 3rem; line-height: 1.4; }
+.public-site .site-content-title { font-size: var(--type-page-title); }
+.public-site .site-product-title { font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.4; }
+.public-site .site-card-title { font-size: 1rem; }
+.public-site .site-product-card-title {
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.45;
+  min-height: 2.9em;
+  overflow-wrap: anywhere;
+}
+.public-site .site-feature-title { font-size: 1rem; }
+.public-site .site-form-title { font-size: var(--type-section-title); }
+.public-site .site-eyebrow {
+  font-family: var(--font-display);
+  font-size: .75rem;
+  font-weight: 600;
+  line-height: 1.6;
+}
+.public-site nav[aria-label="Breadcrumb"] {
+  font-family: var(--font-display);
+  font-size: .75rem;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+.public-site :is(input, select, textarea) {
+  font-family: var(--font-public-body), Arial, Helvetica, sans-serif;
+  font-size: .875rem;
+  line-height: 1.6;
+}
+.public-site :is(button, label) { font-family: inherit; }
+.public-site form label { font-size: .8125rem; font-weight: 500; line-height: 1.5; }
+.public-site form button { font-size: .875rem; }
+.public-site header nav a {
+  font-family: var(--font-display);
+  font-size: .8125rem;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: normal;
+}
+.public-site header .site-dealer-link {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.public-site footer h3 { font-size: 1rem; }
+.public-site footer p { font-size: .875rem; }
+.public-site footer a[href^="mailto:"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1023px) {
+  .public-site { --type-page-title: 2.5rem; }
+}
+@media (max-width: 639px) {
+  .public-site { --type-page-title: 1.875rem; --type-section-title: 1.25rem; --type-input: 1rem; }
+  .public-site main h1 + p { font-size: .875rem; }
+  .public-site .site-home-title { font-size: 2.25rem; }
+  .public-site .site-product-card-title { font-size: .875rem; }
+  .public-site :is(input, select, textarea) { font-size: 1rem; }
+}
+
+/* Compact shop hierarchy keeps the focus on the product photography. */
+.public-site .site-products-page .site-shop-title {
+  max-width: 1000px;
+  margin-inline: auto;
+  font-size: var(--type-page-title);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: normal;
+}
+.public-site .site-products-page .site-filter-title {
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+@media (max-width: 639px) {
+  .public-site .site-products-page .site-shop-title { font-size: var(--type-page-title); }
+}

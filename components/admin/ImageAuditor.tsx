@@ -4,6 +4,8 @@
  */
 'use client';
 
+import { toast } from 'react-toastify';
+
 import React, { useState } from 'react';
 
 interface ImageResult {
@@ -71,11 +73,11 @@ const ImageAuditor: React.FC = () => {
           setSelectedUrl(data.reports[0].url);
         }
       } else {
-        alert('Failed to audit images: ' + data.message);
+        toast.error('Failed to audit images: ' + data.message);
       }
     } catch (error) {
       console.error('Error auditing images:', error);
-      alert('Error auditing images');
+      toast.error('Error auditing images');
     } finally {
       setAuditing(false);
     }

@@ -197,7 +197,7 @@ const ImageUploader: React.FC<ImageUploaderProps> = ({
                 <span className="absolute bottom-0 left-0 bg-black/50 text-white text-xs px-1">
                   New {index + 1}
                 </span>
-                <button
+                <button aria-label="Remove image"
                   type="button"
                   onClick={() => removeFile(index)}
                   className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"

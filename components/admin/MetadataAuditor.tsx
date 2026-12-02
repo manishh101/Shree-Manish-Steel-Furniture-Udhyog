@@ -4,6 +4,8 @@
  */
 'use client';
 
+import { toast } from 'react-toastify';
+
 import React, { useState } from 'react';
 
 interface MetadataResult {
@@ -55,7 +57,7 @@ const MetadataAuditor: React.FC = () => {
         params.set('sitemapUrl', 'https://manishsteel.com.np/sitemap.xml');
       } else {
         if (selectedPages.length === 0) {
-          alert('Please select at least one page to audit');
+          toast.info('Please select at least one page to audit');
           setAuditing(false);
           return;
         }
@@ -73,11 +75,11 @@ const MetadataAuditor: React.FC = () => {
       if (data.success) {
         setReport(data.report);
       } else {
-        alert('Failed to audit metadata: ' + data.message);
+        toast.error('Failed to audit metadata: ' + data.message);
       }
     } catch (error) {
       console.error('Error auditing metadata:', error);
-      alert('Error auditing metadata');
+      toast.error('Error auditing metadata');
     } finally {
       setAuditing(false);
     }
@@ -109,7 +111,7 @@ const MetadataAuditor: React.FC = () => {
       window.URL.revokeObjectURL(url);
     } catch (error) {
       console.error('Error downloading CSV:', error);
-      alert('Error downloading CSV');
+      toast.error('Error downloading CSV');
     }
   };
 

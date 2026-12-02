@@ -5,6 +5,7 @@ import connectDB from '@/lib/db';
 import Blog from '@/models/Blog';
 import { getUserFromRequest } from '@/lib/auth';
 import { createCachedResponse } from '@/lib/cache';
+import { escapeRegex } from '@/lib/validation';
 
 // Helper to generate a slug from a title
 function generateSlug(title: string): string {
@@ -21,8 +22,8 @@ export async function GET(request: NextRequest) {
   try {
     await connectDB();
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '10', 10);
+    const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(100, Math.max(1, Number.parseInt(searchParams.get('limit') || '10', 10) || 10));
     const search = searchParams.get('search') || '';
     const tag = searchParams.get('tag') || '';
     
@@ -45,9 +46,9 @@ export async function GET(request: NextRequest) {
     // Search filter
     if (search) {
       query.$or = [
-        { title: { $regex: search, $options: 'i' } },
-        { excerpt: { $regex: search, $options: 'i' } },
-        { content: { $regex: search, $options: 'i' } }
+        { title: { $regex: escapeRegex(search), $options: 'i' } },
+        { excerpt: { $regex: escapeRegex(search), $options: 'i' } },
+        { content: { $regex: escapeRegex(search), $options: 'i' } }
       ];
     }
     
@@ -60,7 +61,7 @@ export async function GET(request: NextRequest) {
     
     const [blogs, total] = await Promise.all([
       Blog.find(query)
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip(skip)
         .limit(limit)
         .lean(),
@@ -79,7 +80,7 @@ export async function GET(request: NextRequest) {
         }
       },
       {
-        headers: createCachedResponse('BLOGS'),
+        headers: isAdmin ? { 'Cache-Control': 'private, no-store' } : createCachedResponse('BLOGS'),
       }
     );
   } catch (error) {

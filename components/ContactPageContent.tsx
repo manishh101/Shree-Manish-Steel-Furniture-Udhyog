@@ -193,7 +193,7 @@ const ContactPageContent = () => {
                 
                 {/* WhatsApp Contact - Prominent CTA */}
                 <div className="bg-green-50 border-2 border-green-500 rounded-lg p-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="flex items-center">
                       <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center mr-3 shrink-0">
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6 text-white" fill="currentColor" viewBox="0 0 24 24">

@@ -1,0 +1,158 @@
+.cataloguePage { background: #fff; color: #142739; }
+.container { width: min(1240px, calc(100% - 112px)); margin-inline: auto; }
+.hero { position: relative; overflow: hidden; background: #0b2138; color: #fff; }
+.hero::after { content: ''; pointer-events: none; position: absolute; inset: 0; background: radial-gradient(ellipse at 82% 35%, #29466355, transparent 48%); }
+.hero > .container { position: relative; z-index: 1; }
+.breadcrumb { display: flex; gap: 14px; align-items: center; padding-top: 28px; font-size: .875rem; color: #a8b7c6; }
+.breadcrumb a { color: #d8e1e9; }
+.breadcrumb a:hover { color: #ffdb00; }
+.heroGrid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 48px; align-items: center; padding-block: 48px 60px; }
+.heroCopy { padding-block: 12px; }
+.eyebrow, .darkEyebrow { font-size: .75rem; line-height: 1.7; font-weight: 600; letter-spacing: .17em; margin: 0 0 24px; }
+.eyebrow { color: #d7bd66; display: flex; align-items: center; gap: 14px; }
+.eyebrow::before { content: ''; width: 30px; height: 1px; flex-shrink: 0; background: #d7bd66; }
+.darkEyebrow { color: #617385; margin-bottom: 13px; }
+.heroTitle, .homeTitle, .sectionTitle { font-family: var(--font-display); font-weight: 600; letter-spacing: normal; }
+.heroTitle { font-size: var(--type-page-title); line-height: 1.2; margin: 0; }
+.heroTitle em, .homeTitle em { font-weight: inherit; font-style: normal; color: #e7d6a8; }
+.heroDescription { max-width: 450px; color: #bfccd8; font-size: 1rem; line-height: 1.6; margin-top: 28px; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 26px; margin-top: 32px; }
+.goldButton, .navyButton { display: inline-flex; justify-content: center; align-items: center; gap: 10px; min-height: 52px; padding: 15px 25px; font-size: .875rem; font-weight: 600; border-radius: 3px; transition: background .2s, transform .2s; }
+.goldButton { background: #ffdb00; color: #0b2138; border: 1px solid #ffdb00; }
+.goldButton:hover { background: #ffe64d; transform: translateY(-2px); }
+.navyButton { background: #0b2138; color: #fff; }
+.navyButton:hover { background: #183c5d; }
+.goldButton svg, .lightLink svg, .readerDownload svg { width: 19px; height: 19px; flex-shrink: 0; }
+.lightLink { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; font-size: .875rem; font-weight: 500; color: #e6edf4; border-bottom: 1px solid #8295a9; }
+.lightLink:hover { color: #ffdb00; border-color: #ffdb00; }
+.fileNote { color: #90a3b5; font-size: .8125rem; margin-top: 22px; }
+.fileNote span { padding-inline: 6px; }
+.bookStage { position: relative; isolation: isolate; display: grid; place-items: center; width: 100%; min-width: 0; height: 540px; perspective: 1200px; }
+.bookHalo { position: absolute; inset: 24px -40px 40px; border: 1px solid #7f9ab21a; border-radius: 50%; z-index: -1; }
+.bookHalo::after { content: ''; position: absolute; inset: 30px; border: 1px solid #7f9ab212; border-radius: inherit; }
+.book { position: relative; z-index: 2; width: 320px; transform: rotate(-7deg) rotateY(-7deg); box-shadow: -3px 0 0 #19364d, 3px 3px 0 #e4e5e0, 6px 5px 0 #b6bdbf, 22px 28px 36px #0006; }
+.book::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0004 0, #ffffff14 2%, transparent 4%, transparent 97%, #0002); pointer-events: none; }
+.book img, .insideSheet img { display: block; width: 100%; height: auto; }
+.insideSheet { position: absolute; width: 300px; transform: translate(64px, -7px) rotate(9deg); box-shadow: 10px 18px 30px #0004; background: #fff; }
+.bookCaption { position: absolute; bottom: 0; font-size: .6875rem; letter-spacing: .19em; color: #9aaebe; }
+.heroFoot { display: flex; justify-content: space-between; align-items: center; gap: 24px; padding-block: 23px; border-top: 1px solid #ffffff20; font-size: .6875rem; letter-spacing: .13em; color: #a1b2c3; }
+.heroFoot span:last-child { display: flex; gap: 16px; align-items: center; font-size: .8125rem; letter-spacing: 0; }
+.heroFoot i { display: block; width: 3px; height: 3px; border-radius: 50%; background: #d7bd66; }
+.detailStrip { background: #fff; border-bottom: 1px solid #e6ebee; }
+.detailStrip > .container { display: grid; grid-template-columns: repeat(3, 1fr); padding-block: 31px; }
+.detailStrip > .container > div { padding-inline: 32px; border-left: 1px solid #dde3e8; }
+.detailStrip > .container > div:first-child { border: none; padding-left: 0; }
+.detailStrip span { font-family: var(--font-display); font-size: 1.375rem; color: #18364c; }
+.detailStrip p { margin-top: 5px; color: #687784; font-size: .875rem; }
+.readerSection { background: #f4f6f8; padding-block: 80px; scroll-margin-top: 96px; }
+.readerHeading { display: flex; justify-content: space-between; align-items: end; gap: 28px; margin-bottom: 32px; }
+.sectionTitle { font-size: var(--type-section-title); line-height: 1.2; color: #142c40; }
+.sectionDescription { font-size: .9375rem; line-height: 1.6; color: #687784; }
+.reader { border: 1px solid #dce3e9; border-radius: 6px; overflow: hidden; background: #fff; box-shadow: 0 12px 40px #142b4010; }
+.readerToolbar { padding: 16px 24px; border-bottom: 1px solid #e1e7ec; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.pageSelect { position: relative; max-width: 420px; flex: 1; min-width: 0; }
+.pageSelect select { width: 100%; appearance: none; padding: 10px 32px 10px 0; background: transparent; font-size: .875rem; color: #263e51; font-weight: 500; cursor: pointer; text-overflow: ellipsis; }
+.selectChevron { position: absolute; width: 15px; height: 15px; right: 6px; top: 50%; transform: translateY(-50%) rotate(90deg); pointer-events: none; }
+.readerDownload { display: flex; align-items: center; gap: 8px; font-size: .875rem; font-weight: 500; color: #23435e; min-height: 44px; }
+.readerDownload:hover { color: #0057a3; }
+.readerCanvas { background: #e8edf1; padding: 40px; display: flex; justify-content: center; }
+.readerPaper { width: min(100%, 620px); aspect-ratio: 1132 / 1600; background: #fff; box-shadow: 0 8px 25px #142b4026; }
+.readerPaper img { width: 100%; height: auto; display: block; }
+.readerError { padding: 32px; font-size: 1rem; color: #334b60; }
+.readerError a { display: inline-block; margin-top: 16px; text-decoration: underline; }
+.readerFooter { display: flex; align-items: center; justify-content: space-between; padding: 13px 24px; border-top: 1px solid #e1e7ec; }
+.pageButton { display: flex; align-items: center; gap: 10px; padding: 9px 0; min-height: 44px; font-size: .875rem; color: #304e65; }
+.pageButton:disabled { opacity: .35; cursor: default; }
+.pageButton:not(:disabled):hover { color: #0057a3; }
+.pageButton svg { width: 17px; height: 17px; }
+.pageCount { display: flex; gap: 10px; align-items: baseline; font-size: .875rem; }
+.pageCount strong { color: #203e56; font-weight: 600; }
+.pageCount span { color: #8794a0; }
+.readerNote { color: #72808c; font-size: .8125rem; line-height: 1.6; text-align: center; margin: 22px auto 0; }
+.readerNote a { display: inline-block; text-decoration: underline; text-underline-offset: 3px; margin-left: 8px; color: #38556c; }
+.enquirySection { padding-block: 76px; background: #fff; }
+.enquirySection > .container { display: flex; align-items: center; justify-content: space-between; gap: 40px; }
+.enquirySection .sectionDescription { margin-top: 18px; }
+.enquiryActions { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; gap: 15px; }
+.darkLink { color: #405b70; font-size: .875rem; min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 5px; }
+.homeSection { padding: 64px 56px; background: #fff; }
+.homePanel { display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: 40px; width: min(1240px, 100%); margin-inline: auto; background: #0b2138; border-radius: 6px; padding: 36px 64px; overflow: hidden; }
+.homeCopy { padding-block: 24px; }
+.homeTitle { font-size: var(--type-section-title); line-height: 1.2; color: #fff; }
+.homeBookLink { display: block; min-width: 0; }
+.homeBookLink .bookStage { height: 465px; }
+.homeBookLink .book { width: 250px; }
+.homeBookLink .insideSheet { width: 235px; transform: translate(50px, -7px) rotate(9deg); }
+.homeBookLink .bookCaption { bottom: 10px; }
+.homePanel .heroDescription { margin-top: 23px; }
+.srOnly { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.cataloguePage :is(a,button,select,[tabindex]):focus-visible, .homeSection a:focus-visible { outline: 2px solid #c5a548; outline-offset: 5px; }
+
+@media (min-width: 1500px) { .heroGrid { gap: 90px; } }
+@media (max-width: 1100px) {
+  .container { width: calc(100% - 80px); }
+  .heroGrid { gap: 32px; padding-block: 50px; }
+  .heroTitle { font-size: var(--type-page-title); }
+  .bookStage { height: 470px; }
+  .book { width: 265px; }
+  .insideSheet { width: 250px; transform: translate(45px, -7px) rotate(9deg); }
+  .heroFoot span:last-child { gap: 10px; font-size: .75rem; }
+  .homeSection { padding-inline: 40px; }
+  .homePanel { padding: 32px 40px; gap: 24px; }
+  .homePanel .actions { gap: 16px; }
+  .homeBookLink .book { width: 220px; }
+  .homeBookLink .insideSheet { width: 205px; }
+}
+@media (max-width: 760px) {
+  .container { width: calc(100% - 48px); }
+  .breadcrumb { padding-top: 22px; }
+  .heroGrid { grid-template-columns: 1fr; gap: 18px; padding-block: 40px 28px; }
+  .heroCopy { padding: 0; }
+  .heroTitle { font-size: var(--type-page-title); }
+  .heroDescription { margin-top: 23px; font-size: 1rem; }
+  .eyebrow { font-size: .6875rem; letter-spacing: .12em; gap: 10px; margin-bottom: 23px; }
+  .eyebrow::before { width: 20px; }
+  .actions { gap: 20px; margin-top: 27px; }
+  .goldButton, .navyButton { padding: 14px 20px; }
+  .fileNote { font-size: .75rem; line-height: 1.6; }
+  .fileNote span { padding-inline: 3px; }
+  .bookStage { height: 430px; }
+  .book { width: 225px; }
+  .insideSheet { width: 210px; transform: translate(40px, -7px) rotate(9deg); }
+  .bookHalo { inset: 28px -10px 45px; }
+  .bookCaption { bottom: 12px; font-size: .625rem; }
+  .heroFoot { padding-block: 20px; font-size: .625rem; }
+  .heroFoot span:last-child { display: none; }
+  .detailStrip > .container { grid-template-columns: 1fr; padding-block: 8px; }
+  .detailStrip > .container > div { display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 0; border-bottom: 1px solid #e6ebee; padding: 18px 0; }
+  .detailStrip > .container > div:last-child { border: 0; }
+  .detailStrip span { font-size: 1.125rem; flex-shrink: 0; }
+  .detailStrip p { font-size: .8125rem; margin: 0; text-align: right; }
+  .readerSection { padding-block: 48px; }
+  .readerHeading { display: block; margin-bottom: 24px; }
+  .readerHeading .sectionDescription { margin-top: 15px; }
+  .darkEyebrow { font-size: .6875rem; letter-spacing: .12em; }
+  .sectionTitle { font-size: var(--type-section-title); }
+  .readerToolbar { padding: 10px 14px; gap: 14px; }
+  .readerDownload span { display: none; }
+  .readerDownload { min-width: 40px; justify-content: center; }
+  .readerDownload::after { content: ''; }
+  .pageSelect select { font-size: .8125rem; }
+  .readerCanvas { padding: 16px; }
+  .readerFooter { padding: 10px 14px; }
+  .pageButton { gap: 5px; font-size: .8125rem; }
+  .readerNote { text-align: left; }
+  .readerNote a { margin: 8px 0 0; }
+  .enquirySection { padding-block: 48px; }
+  .enquirySection > .container { align-items: start; flex-direction: column; gap: 25px; }
+  .enquiryActions { align-items: start; }
+  .desktopBreak { display: none; }
+  .homeSection { padding: 40px 20px; }
+  .homePanel { grid-template-columns: 1fr; gap: 0; padding: 32px 24px 16px; }
+  .homeCopy { padding-block: 0; }
+  .homeTitle { font-size: var(--type-section-title); }
+  .homeBookLink .bookStage { height: 400px; }
+  .homeBookLink .book { width: 215px; }
+  .homeBookLink .insideSheet { width: 200px; transform: translate(35px, -7px) rotate(9deg); }
+}
+@media (prefers-reduced-motion: reduce) { .goldButton, .navyButton { transition: none; } .goldButton:hover { transform: none; } }

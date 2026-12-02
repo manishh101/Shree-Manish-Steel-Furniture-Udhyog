@@ -1,5 +1,10 @@
 'use client';
 
+import { useAdminSection } from '@/hooks/useAdminSection';
+import AdminTabs from '@/components/admin/AdminTabs';
+import AdminDialog from '@/components/admin/AdminDialog';
+import AdminPageHeading from '@/components/admin/AdminPageHeading';
+
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { galleryAPI, categoryAPI, GallerySection, GalleryImage, GalleryConfig, Category } from '@/services/api';
 import Image from 'next/image';
@@ -56,16 +61,9 @@ interface ConfigForm {
   itemsPerPage: number;
 }
 
-interface Analytics {
-  totalVisitors: number;
-  popularSections: Array<{ name: string; id: string; views: number }>;
-  featuredItems: number;
-  lastUpdated: Date | null;
-}
-
 const AdminGallery = () => {
   // Primary navigation and UI states
-  const [activeTab, setActiveTab] = useState('dashboard');
+  const [activeTab, setActiveTab] = useAdminSection('dashboard', ['dashboard', 'sections', 'images']);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState('');
   const [editingItem, setEditingItem] = useState<GallerySection | GalleryImage | null>(null);
@@ -118,13 +116,11 @@ const AdminGallery = () => {
     itemsPerPage: 12
   });
 
-  // Analytics data state
-  const [analytics, setAnalytics] = useState<Analytics>({
-    totalVisitors: 0,
-    popularSections: [],
-    featuredItems: 0,
-    lastUpdated: null
-  });
+  const analytics = useMemo(() => ({
+    uncategorizedImages: images.filter(image => !image.category).length,
+    largestSections: [...sections].sort((a, b) => (b.images?.length || 0) - (a.images?.length || 0)).slice(0, 3).map(section => ({ name: section.name, id: section._id || section.id || '', imageCount: section.images?.length || 0 })),
+    featuredItems: sections.filter(section => section.featured).length + images.filter(image => image.featured).length,
+  }), [sections, images]);
 
   // Toast notifications
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
@@ -179,7 +175,7 @@ const AdminGallery = () => {
       }
 
       // Load analytics data
-      loadAnalyticsData(sectionsData, allImages);
+
 
     } catch (error) {
       console.error('Error loading gallery data:', error);
@@ -190,29 +186,6 @@ const AdminGallery = () => {
   }, []);
 
   // Load analytics data
-  const loadAnalyticsData = (sectionsData: GallerySection[], imagesData: GalleryImage[]) => {
-    const totalVisitors = Math.floor(Math.random() * 1000) + 500;
-
-    const popularSections = sectionsData
-      .slice(0, Math.min(sectionsData.length, 3))
-      .map((s, index) => ({
-        name: s.name,
-        id: s._id || s.id || '',
-        views: Math.floor(Math.random() * 100) + 100 - (index * 20)
-      }))
-      .sort((a, b) => b.views - a.views);
-
-    const featuredSections = sectionsData.filter(s => s.featured).length;
-    const featuredImages = imagesData.filter(i => i.featured).length;
-
-    setAnalytics({
-      totalVisitors,
-      popularSections,
-      featuredItems: featuredSections + featuredImages,
-      lastUpdated: new Date()
-    });
-  };
-
   useEffect(() => {
     loadAllData();
   }, [loadAllData]);
@@ -489,8 +462,8 @@ const AdminGallery = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
-            <div className="p-3 bg-blue-100 rounded-full">
-              <MdCollections className="h-6 w-6 text-blue-600" />
+            <div className="p-2 bg-slate-50 rounded-lg">
+              <MdCollections className="h-4 w-4 text-slate-400" />
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">Total Sections</p>
@@ -501,8 +474,8 @@ const AdminGallery = () => {
 
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
-            <div className="p-3 bg-green-100 rounded-full">
-              <FaImage className="h-6 w-6 text-green-600" />
+            <div className="p-2 bg-slate-50 rounded-lg">
+              <FaImage className="h-4 w-4 text-slate-400" />
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">Total Images</p>
@@ -513,8 +486,8 @@ const AdminGallery = () => {
 
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
-            <div className="p-3 bg-yellow-100 rounded-full">
-              <FaStar className="h-6 w-6 text-yellow-600" />
+            <div className="p-2 bg-slate-50 rounded-lg">
+              <FaStar className="h-4 w-4 text-slate-400" />
             </div>
             <div className="ml-4">
               <p className="text-sm font-medium text-gray-500">Featured Items</p>
@@ -525,32 +498,32 @@ const AdminGallery = () => {
 
         <div className="bg-white rounded-lg shadow p-6">
           <div className="flex items-center">
-            <div className="p-3 bg-purple-100 rounded-full">
-              <FaEye className="h-6 w-6 text-purple-600" />
+            <div className="p-2 bg-slate-50 rounded-lg">
+              <FaEye className="h-4 w-4 text-slate-400" />
             </div>
             <div className="ml-4">
-              <p className="text-sm font-medium text-gray-500">Total Views</p>
-              <p className="text-2xl font-bold text-gray-900">{analytics.totalVisitors}</p>
+              <p className="text-sm font-medium text-gray-500">Uncategorized images</p>
+              <p className="text-2xl font-bold text-gray-900">{analytics.uncategorizedImages}</p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Popular Sections */}
+      {/* Largest collections */}
       <div className="bg-white rounded-lg shadow p-6">
-        <h3 className="text-lg font-semibold mb-4">Popular Sections</h3>
-        {analytics.popularSections.length > 0 ? (
+        <h3 className="text-lg font-semibold mb-4">Largest collections</h3>
+        {analytics.largestSections.length > 0 ? (
           <div className="space-y-3">
-            {analytics.popularSections.map((section, index) => (
-              <div key={section.id} className="flex items-center justify-between">
+            {analytics.largestSections.map((section, index) => (
+              <button type="button" key={section.id} onClick={() => { setSelectedSection(section.id); setActiveTab('images'); }} className="flex w-full items-center justify-between rounded-lg p-2 text-left hover:bg-slate-50">
                 <div className="flex items-center">
                   <span className="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center text-sm font-medium">
                     {index + 1}
                   </span>
                   <span className="ml-3 font-medium">{section.name}</span>
                 </div>
-                <span className="text-gray-500">{section.views} views</span>
-              </div>
+                <span className="text-gray-500">{section.imageCount} images</span>
+              </button>
             ))}
           </div>
         ) : (
@@ -610,7 +583,7 @@ const AdminGallery = () => {
         <div className="flex items-center gap-4 w-full sm:w-auto">
           <div className="relative flex-1 sm:w-64">
             <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-            <input
+            <input aria-label="Search sections..."
               type="text"
               placeholder="Search sections..."
               value={searchTerm}
@@ -618,7 +591,7 @@ const AdminGallery = () => {
               className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary focus:border-transparent"
             />
           </div>
-          <select
+          <select aria-label="Filter collections by category"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
             className="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary"
@@ -664,21 +637,21 @@ const AdminGallery = () => {
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <button
+                    <button aria-label="Move up"
                       onClick={() => handleMoveSection(section._id || section.id || '', 'up')}
                       disabled={index === 0}
                       className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-30"
                     >
                       <FaArrowUp className="h-4 w-4" />
                     </button>
-                    <button
+                    <button aria-label="Move down"
                       onClick={() => handleMoveSection(section._id || section.id || '', 'down')}
                       disabled={index === filteredSections.length - 1}
                       className="p-2 text-gray-400 hover:text-gray-600 disabled:opacity-30"
                     >
                       <FaArrowDown className="h-4 w-4" />
                     </button>
-                    <button
+                    <button aria-label="View Images"
                       onClick={() => {
                         setSelectedSection(section._id || section.id || '');
                         setActiveTab('images');
@@ -688,14 +661,14 @@ const AdminGallery = () => {
                     >
                       <FaImage className="h-4 w-4" />
                     </button>
-                    <button
+                    <button aria-label="Edit"
                       onClick={() => openSectionModal(section)}
                       className="p-2 text-green-500 hover:text-green-700"
                       title="Edit"
                     >
                       <FaEdit className="h-4 w-4" />
                     </button>
-                    <button
+                    <button aria-label="Delete"
                       onClick={() => handleDeleteSection(section._id || section.id || '')}
                       className="p-2 text-red-500 hover:text-red-700"
                       title="Delete"
@@ -728,7 +701,7 @@ const AdminGallery = () => {
       {/* Section Selector & Toolbar */}
       <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between">
         <div className="flex items-center gap-4 w-full sm:w-auto">
-          <select
+          <select aria-label="Image collection"
             value={selectedSection}
             onChange={(e) => setSelectedSection(e.target.value)}
             className="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-primary"
@@ -741,13 +714,13 @@ const AdminGallery = () => {
             ))}
           </select>
           <div className="flex items-center gap-2 border rounded-lg p-1">
-            <button
+            <button aria-label="Grid view"
               onClick={() => setViewMode('grid')}
               className={`p-2 rounded ${viewMode === 'grid' ? 'bg-primary text-white' : 'text-gray-500'}`}
             >
               <FaThLarge className="h-4 w-4" />
             </button>
-            <button
+            <button aria-label="List view"
               onClick={() => setViewMode('list')}
               className={`p-2 rounded ${viewMode === 'list' ? 'bg-primary text-white' : 'text-gray-500'}`}
             >
@@ -798,13 +771,13 @@ const AdminGallery = () => {
                         <FaStar className="h-4 w-4" />
                       </span>
                     )}
-                    <button
+                    <button aria-label="Edit"
                       onClick={() => openImageModal(image)}
                       className="p-1 text-green-500 hover:text-green-700"
                     >
                       <FaEdit className="h-4 w-4" />
                     </button>
-                    <button
+                    <button aria-label="Delete"
                       onClick={() => handleDeleteImage(selectedSection, image._id || image.id || '')}
                       className="p-1 text-red-500 hover:text-red-700"
                     >
@@ -841,7 +814,7 @@ const AdminGallery = () => {
     if (!isModalOpen) return null;
 
     return (
-      <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+      <AdminDialog label="Gallery editor" onClose={closeModal} className="fixed inset-0 bg-slate-950/40 flex items-center justify-center z-50 p-4">
         <div className="bg-white rounded-lg shadow-xl max-w-lg w-full max-h-[90vh] overflow-y-auto">
           <div className="flex items-center justify-between p-4 border-b">
             <h2 className="text-xl font-semibold">
@@ -849,7 +822,7 @@ const AdminGallery = () => {
               {modalType === 'image' && (editingItem ? 'Edit Image' : 'Upload Image')}
               {modalType === 'config' && 'Gallery Settings'}
             </h2>
-            <button onClick={closeModal} className="p-2 hover:bg-gray-100 rounded-full">
+            <button aria-label="Close" onClick={closeModal} className="p-2 hover:bg-gray-100 rounded-full">
               <FaTimes className="h-5 w-5" />
             </button>
           </div>
@@ -858,8 +831,8 @@ const AdminGallery = () => {
             {modalType === 'section' && (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Section Name *</label>
-                  <input
+                  <label htmlFor="gallery-field-1" className="block text-sm font-medium mb-1">Section Name *</label>
+                  <input id="gallery-field-1"
                     type="text"
                     value={sectionForm.name}
                     onChange={(e) => setSectionForm(prev => ({ ...prev, name: e.target.value }))}
@@ -868,8 +841,8 @@ const AdminGallery = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Description</label>
-                  <textarea
+                  <label htmlFor="gallery-field-2" className="block text-sm font-medium mb-1">Description</label>
+                  <textarea id="gallery-field-2"
                     value={sectionForm.description}
                     onChange={(e) => setSectionForm(prev => ({ ...prev, description: e.target.value }))}
                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary"
@@ -878,8 +851,8 @@ const AdminGallery = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Category</label>
-                  <select
+                  <label htmlFor="gallery-field-3" className="block text-sm font-medium mb-1">Category</label>
+                  <select id="gallery-field-3"
                     value={sectionForm.category}
                     onChange={(e) => setSectionForm(prev => ({ ...prev, category: e.target.value }))}
                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary"
@@ -891,8 +864,8 @@ const AdminGallery = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Tags (comma-separated)</label>
-                  <input
+                  <label htmlFor="gallery-field-4" className="block text-sm font-medium mb-1">Tags (comma-separated)</label>
+                  <input id="gallery-field-4"
                     type="text"
                     value={sectionForm.tags}
                     onChange={(e) => setSectionForm(prev => ({ ...prev, tags: e.target.value }))}
@@ -947,8 +920,8 @@ const AdminGallery = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Title</label>
-                  <input
+                  <label htmlFor="gallery-field-5" className="block text-sm font-medium mb-1">Title</label>
+                  <input id="gallery-field-5"
                     type="text"
                     value={imageForm.title}
                     onChange={(e) => setImageForm(prev => ({ ...prev, title: e.target.value }))}
@@ -957,8 +930,8 @@ const AdminGallery = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Description</label>
-                  <textarea
+                  <label htmlFor="gallery-field-6" className="block text-sm font-medium mb-1">Description</label>
+                  <textarea id="gallery-field-6"
                     value={imageForm.description}
                     onChange={(e) => setImageForm(prev => ({ ...prev, description: e.target.value }))}
                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary"
@@ -967,8 +940,8 @@ const AdminGallery = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Tags (comma-separated)</label>
-                  <input
+                  <label htmlFor="gallery-field-7" className="block text-sm font-medium mb-1">Tags (comma-separated)</label>
+                  <input id="gallery-field-7"
                     type="text"
                     value={imageForm.tags}
                     onChange={(e) => setImageForm(prev => ({ ...prev, tags: e.target.value }))}
@@ -992,8 +965,8 @@ const AdminGallery = () => {
             {modalType === 'config' && (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1">Gallery Title</label>
-                  <input
+                  <label htmlFor="gallery-field-8" className="block text-sm font-medium mb-1">Gallery Title</label>
+                  <input id="gallery-field-8"
                     type="text"
                     value={configForm.title}
                     onChange={(e) => setConfigForm(prev => ({ ...prev, title: e.target.value }))}
@@ -1001,8 +974,8 @@ const AdminGallery = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Subtitle</label>
-                  <input
+                  <label htmlFor="gallery-field-9" className="block text-sm font-medium mb-1">Subtitle</label>
+                  <input id="gallery-field-9"
                     type="text"
                     value={configForm.subtitle}
                     onChange={(e) => setConfigForm(prev => ({ ...prev, subtitle: e.target.value }))}
@@ -1010,8 +983,8 @@ const AdminGallery = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Meta Description</label>
-                  <textarea
+                  <label htmlFor="gallery-field-10" className="block text-sm font-medium mb-1">Meta Description</label>
+                  <textarea id="gallery-field-10"
                     value={configForm.metaDescription}
                     onChange={(e) => setConfigForm(prev => ({ ...prev, metaDescription: e.target.value }))}
                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary"
@@ -1019,8 +992,8 @@ const AdminGallery = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Default Layout</label>
-                  <select
+                  <label htmlFor="gallery-field-11" className="block text-sm font-medium mb-1">Default Layout</label>
+                  <select id="gallery-field-11"
                     value={configForm.layout}
                     onChange={(e) => setConfigForm(prev => ({ ...prev, layout: e.target.value }))}
                     className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary"
@@ -1031,8 +1004,8 @@ const AdminGallery = () => {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1">Items Per Page</label>
-                  <input
+                  <label htmlFor="gallery-field-12" className="block text-sm font-medium mb-1">Items Per Page</label>
+                  <input id="gallery-field-12"
                     type="number"
                     value={configForm.itemsPerPage}
                     onChange={(e) => setConfigForm(prev => ({ ...prev, itemsPerPage: parseInt(e.target.value) || 12 }))}
@@ -1107,12 +1080,12 @@ const AdminGallery = () => {
             </button>
           </div>
         </div>
-      </div>
+      </AdminDialog>
     );
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
+    <div className="admin-page">
       {/* Toast Notification */}
       {toast && (
         <div className={`fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 flex items-center gap-2 ${toast.type === 'success' ? 'bg-green-500 text-white' : 'bg-red-500 text-white'
@@ -1124,7 +1097,7 @@ const AdminGallery = () => {
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-3">
-        <h1 className="text-xl sm:text-2xl font-bold text-primary">Gallery Management</h1>
+        <AdminPageHeading />
         <button
           onClick={openConfigModal}
           className="flex items-center gap-2 px-4 py-2 border rounded-lg hover:bg-gray-50 transition-colors"
@@ -1135,32 +1108,7 @@ const AdminGallery = () => {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex gap-1 mb-6 bg-gray-100 rounded-lg p-1">
-        <button
-          onClick={() => setActiveTab('dashboard')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${activeTab === 'dashboard' ? 'bg-white shadow text-primary' : 'text-gray-600 hover:text-gray-900'
-            }`}
-        >
-          <MdDashboard className="h-5 w-5" />
-          Dashboard
-        </button>
-        <button
-          onClick={() => setActiveTab('sections')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${activeTab === 'sections' ? 'bg-white shadow text-primary' : 'text-gray-600 hover:text-gray-900'
-            }`}
-        >
-          <MdCollections className="h-5 w-5" />
-          Sections
-        </button>
-        <button
-          onClick={() => setActiveTab('images')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-colors ${activeTab === 'images' ? 'bg-white shadow text-primary' : 'text-gray-600 hover:text-gray-900'
-            }`}
-        >
-          <MdPhotoLibrary className="h-5 w-5" />
-          Images
-        </button>
-      </div>
+      <AdminTabs value={activeTab} onChange={setActiveTab} label="Gallery sections" items={[{ id: 'dashboard', label: 'Overview' }, { id: 'sections', label: 'Collections' }, { id: 'images', label: 'Images' }]} />
 
       {/* Loading State */}
       {loading && !isModalOpen && (

@@ -27,6 +27,7 @@ import imageService from '@/services/imageService';
 import OptimizedImage from '@/components/common/OptimizedImage';
 import ProductCard from '@/components/common/ProductCard';
 import QuickView from '@/components/QuickView';
+import ProductInquiryDialog from '@/components/ProductInquiryDialog';
 import useQuickView from '@/hooks/useQuickView';
 import { defaultProductImages } from '@/utils/productPlaceholders';
 import { dualKeywordManager } from '@/lib/seo/dualKeywordManager';
@@ -178,6 +179,9 @@ const ProductClient = ({ initialProduct, productId }: ProductClientProps) => {
   const relatedProductsRef = useRef<HTMLDivElement>(null);
   const searchParams = useSearchParams();
   const urlColorParam = searchParams?.get('color') || '';
+  const enquiryRequested = searchParams?.get('enquiry') === '1';
+  const [inquiryOpen, setInquiryOpen] = useState(false);
+  useEffect(() => { setInquiryOpen(enquiryRequested); }, [enquiryRequested, productId]);
 
   const [linkedProductsMap, setLinkedProductsMap] = useState<Record<string, Product | null>>({});
 
@@ -808,12 +812,10 @@ const ProductClient = ({ initialProduct, productId }: ProductClientProps) => {
             <FaWhatsapp className="w-4 h-4 mr-2" />
             WhatsApp
           </a>
-          <Link
-            href="/custom-order"
-            className="flex-1 flex items-center justify-center px-3 py-2 border border-blue-600 rounded-md text-sm font-medium text-blue-600 hover:bg-blue-50"
-          >
-            Custom
-          </Link>
+          <button type="button" onClick={() => setInquiryOpen(true)}
+            className="flex-1 flex items-center justify-center px-3 py-2 border border-blue-600 rounded-md text-sm font-medium text-blue-600 hover:bg-blue-50">
+            Enquiry
+          </button>
         </div>
       </div>
 
@@ -971,7 +973,7 @@ const ProductClient = ({ initialProduct, productId }: ProductClientProps) => {
           <div className="flex flex-col">
             {/* Product Name & Actions */}
             <div className="flex items-start justify-between mb-6 pb-5 border-b border-gray-100">
-              <h1 className="text-lg md:text-2xl font-semibold text-gray-800 leading-tight flex-1 pr-4 font-poppins">
+              <h1 className="site-product-title text-gray-800 flex-1 pr-4">
                 {product.name}
               </h1>
               <div className="flex items-center gap-4 shrink-0 mt-2">
@@ -1069,12 +1071,10 @@ const ProductClient = ({ initialProduct, productId }: ProductClientProps) => {
                 <span className="leading-tight">Add Wishlist</span>
               </button>
 
-              <Link
-                href="/custom-order"
-                className="flex items-center justify-center px-2 sm:px-4 py-3 rounded-lg text-[11px] sm:text-sm font-semibold text-white bg-primary hover:bg-primary-dark transition-all shadow-sm text-center"
-              >
-                <span className="leading-tight">✉ Enquiry</span>
-              </Link>
+              <button type="button" onClick={() => setInquiryOpen(true)}
+                className="flex items-center justify-center px-2 sm:px-4 py-3 rounded-lg text-[11px] sm:text-sm font-semibold text-white bg-primary hover:bg-primary-dark transition-all shadow-sm text-center">
+                <span className="leading-tight">Enquiry</span>
+              </button>
             </div>
 
             {/* Additional Details Accordions */}
@@ -1361,6 +1361,10 @@ const ProductClient = ({ initialProduct, productId }: ProductClientProps) => {
       </div>
 
 
+
+      {inquiryOpen && <ProductInquiryDialog
+        product={{ name: product.name, path: `/products/${product.slug || product._id || productId}` }}
+        onClose={() => setInquiryOpen(false)} />}
 
       {/* QuickView Modal for related products */}      {isQuickViewOpen && quickViewProduct && (
         <QuickView
