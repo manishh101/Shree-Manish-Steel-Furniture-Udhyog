@@ -85,7 +85,7 @@
 .catalogueBand { padding-block: 64px; }
 .catalogueBand > section { padding: 0; background: transparent; }
 .catalogueBand > section > div { width: 100%; max-width: none; }
-.catalogueBand h2 { color: #fff; }
+.catalogueBand h2, .socialBand h2 { color: #fff; }
 .catalogueBand :global(.site-eyebrow) { font-size: 11px; }
 .serviceGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
 .serviceCard { border: 1px solid var(--line); border-radius: 5px; padding: 28px; background: #fff; }

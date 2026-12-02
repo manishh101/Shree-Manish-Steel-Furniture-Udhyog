@@ -10,6 +10,7 @@ import CleanTopProductsSection from '@/components/CleanTopProductsSection';
 import CleanMostSellingSection from '@/components/CleanMostSellingSection';
 import CatalogueSection from '@/components/CatalogueSection';
 import DealerSection from '@/components/DealerSection';
+import TikTokContentSection from '@/components/TikTokContentSection';
 import EnhancedOptimizedImage from '@/components/common/EnhancedOptimizedImage';
 import { useSiteSettings } from '@/hooks/useSiteSettings';
 import { servicesAPI, Service, homepageAPI, HomepageData } from '@/services/api';
@@ -288,6 +289,8 @@ export default function HomePageClient({
         <div className={styles.centerHeading}><p className={styles.eyebrow}>CLOSER TO HOME</p><h2 id="delivery-heading">Delivery across Eastern Nepal</h2><p>From our Biratnagar base to homes and workplaces across the region.</p></div>
         <div className={styles.areaGrid}>{[{name:'Biratnagar',label:'Our home base'},{name:'Dharan',label:'Free delivery'},{name:'Itahari',label:'Free delivery'},{name:'Damak',label:'Delivery available'},{name:'Birtamod',label:'Delivery available'},{name:'Morang District',label:'Delivery available'},{name:'Sunsari District',label:'Delivery available'}].map(area => <div className={styles.area} key={area.name}><MapPinIcon aria-hidden="true" /><div><h3>{area.name}</h3><p>{area.label}</p></div></div>)}</div><p className={`${styles.deliveryNote} site-caption`}>Delivery charges may apply for remote areas. <Link href="/contact">Contact us for details.</Link></p>
       </div></section>
+
+      <div className={styles.socialBand}><TikTokContentSection profileUrl={settings.social?.tiktok || 'https://www.tiktok.com/@shreemanishfurniture'} /></div>
 
       {homepageContent.locationEnabled !== false && <section className={`${styles.section} ${styles.locationSection}`} aria-labelledby="showroom-heading"><div className={styles.container}>
         <div className={styles.sectionHeading}><div><p className={styles.eyebrow}>COME SEE FOR YOURSELF</p><h2 id="showroom-heading">{homepageContent.locationTitle || 'Visit Our Showroom'}</h2><p>{homepageContent.locationSubtitle || 'Explore the collection in person at our Biratnagar showroom.'}</p></div></div>
